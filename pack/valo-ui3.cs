@@ -164,19 +164,32 @@ public static class Ocr {
 
 // ------------------------------------------------------------------ translate the selection
 public static class Translate {
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+    static bool Held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+    // run on the UI thread (the clipboard needs STA) and wait for it
+    static void OnUi(Action a) {
+        using (ManualResetEvent done = new ManualResetEvent(false)) {
+            ValoUi.Post(delegate { try { a(); } catch { } finally { done.Set(); } });
+            done.WaitOne(2000);
+        }
+    }
+    static string ClipText() { string t = null; OnUi(delegate { for (int i = 0; i < 5 && t == null; i++) { try { if (WF.Clipboard.ContainsText()) t = WF.Clipboard.GetText(); break; } catch { Thread.Sleep(40); } } }); return t; }
+    static bool CopyWith(byte mod, byte key, uint seq) {
+        ValoUi.keybd_event(mod, 0, 0, UIntPtr.Zero); ValoUi.keybd_event(key, 0, 0, UIntPtr.Zero); ValoUi.keybd_event(key, 0, 2, UIntPtr.Zero); ValoUi.keybd_event(mod, 0, 2, UIntPtr.Zero);
+        for (int i = 0; i < 40; i++) { Thread.Sleep(25); if (GetClipboardSequenceNumber() != seq) { Thread.Sleep(40); return true; } }   // up to 1 s for slow apps (browsers, Electron)
+        return false;
+    }
     public static void Run() {
-        IntPtr target = ValoUi.GetForegroundWindow();
-        string before = null;
-        ValoUi.Post(delegate { try { if (WF.Clipboard.ContainsText()) before = WF.Clipboard.GetText(); WF.Clipboard.Clear(); } catch { } });
-        Thread.Sleep(80);
-        ValoUi.keybd_event(0x10, 0, 2, UIntPtr.Zero); ValoUi.keybd_event(0x5B, 0, 2, UIntPtr.Zero);   // release Shift / Win first
-        ValoUi.keybd_event(0x11, 0, 0, UIntPtr.Zero); ValoUi.keybd_event(0x43, 0, 0, UIntPtr.Zero); ValoUi.keybd_event(0x43, 0, 2, UIntPtr.Zero); ValoUi.keybd_event(0x11, 0, 2, UIntPtr.Zero);
-        Thread.Sleep(250);
-        string text = null;
-        ValoUi.Post(delegate { try { if (WF.Clipboard.ContainsText()) text = WF.Clipboard.GetText(); if (before != null) WF.Clipboard.SetText(before); } catch { } });
-        Thread.Sleep(150);
-        if (string.IsNullOrEmpty(text) || text.Trim().Length == 0) { ValoUi.Post(delegate { TextToast.Show_("Переклад", "Спершу виділіть текст, потім Win+Shift+Y.", "", 3500, null); }); return; }
-        text = text.Trim(); if (text.Length > 480) text = text.Substring(0, 480);
+        // let the user's Win / Shift / Y go first (up to 1.5 s), so the app sees a plain Ctrl+C
+        for (int i = 0; i < 75 && (Held(0x5B) || Held(0x5C) || Held(0x10) || Held(0x59)); i++) Thread.Sleep(20);
+        foreach (byte k in new byte[] { 0x10, 0xA0, 0xA1, 0x5B, 0x5C, 0x12 }) if (Held(k)) ValoUi.keybd_event(k, 0, 2, UIntPtr.Zero);
+        string before = ClipText();
+        uint seq = GetClipboardSequenceNumber();
+        bool copied = CopyWith(0x11, 0x43, seq) || CopyWith(0x11, 0x2D, seq);   // Ctrl+C, then Ctrl+Insert (terminals)
+        string text = copied ? ClipText() : null;
+        if (copied && before != null && before != text) { string b0 = before; OnUi(delegate { WF.Clipboard.SetText(b0); }); }   // put the user's clipboard back
+        if (string.IsNullOrEmpty(text) || text.Trim().Length == 0) { ValoUi.Post(delegate { TextToast.Show_("Переклад", "Спершу виділіть текст, потім Win+Shift+Y.", "", 3500, null); }); return; }        text = text.Trim(); if (text.Length > 480) text = text.Substring(0, 480);
         // any language in (detected by the service) -> the language chosen in the settings; text already in it -> Ukrainian (or English when that is the target)
         string dst = Feat.TrTarget, src = null;
         string result = Online(text, dst, out src);
