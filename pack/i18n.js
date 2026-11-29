@@ -187,6 +187,15 @@ Enter — скопіювати|Enter — copy|Enter — copiază
 Музика: пауза / грати|Music: pause / play|Muzică: pauză / redare
 Наступна пісня|Next song|Melodia următoare
 Закрити меню|Close menu|Închide meniul
+Геймпад з телефона|Phone gamepad|Gamepad din telefon
+Геймпади з телефона|Phone gamepads|Gamepaduri din telefon
+QR-код: телефон стане геймпадом Xbox|QR code: the phone becomes an Xbox gamepad|Cod QR: telefonul devine gamepad Xbox
+показати QR-код|show the QR code|arată codul QR
+Телефон у тій самій Wi‑Fi, що й ПК|The phone on the same Wi‑Fi as the PC|Telefonul în aceeași rețea Wi‑Fi ca PC-ul
+Відскануй QR камерою телефона|Scan the QR with the phone camera|Scanează QR cu camera telefonului
+Натисни «Почати грати» і поверни телефон|Tap «Почати грати» and turn the phone sideways|Apasă «Почати грати» și întoarce telefonul
+вільно|free|liber
+Готово|Done|Gata
 Значки на робочому столі|Desktop icons|Pictograme pe desktop
 ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)|app shortcuts and files over the wallpaper (off — a clean desktop)|scurtături și fișiere peste imaginea de fundal (oprit — desktop curat)
 Files — провідник за замовчуванням|Files — default file manager|Files — managerul de fișiere implicit

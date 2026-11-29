@@ -161,6 +161,31 @@
   .np .t small { display: block; font-size: 1.5vh; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qsep { height: 1px; background: rgba(255,255,255,.1); margin: .6vh 0; }
 
+  /* ---------- phone gamepads (valo Pad): QR + players */
+  #padOv { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; background: rgba(5,5,8,.55); backdrop-filter: blur(14px);
+           opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #padOv.on { opacity: 1; pointer-events: auto; }
+  #padOv .box { display: flex; gap: 4vw; align-items: center; padding: 5vh 4vw; border-radius: 3vh; background: rgba(20,20,28,.7); transform: scale(.96); transition: transform .45s cubic-bezier(.2,.9,.2,1); }
+  #padOv.on .box { transform: none; }
+  .qrw { position: relative; width: 38vh; height: 38vh; border-radius: 2.4vh; background: #fff; display: grid; place-items: center; overflow: hidden;
+         box-shadow: 0 0 0 .4vh rgba(255,255,255,.25), 0 0 6vh color-mix(in srgb, var(--g) 45%, transparent); }
+  .qrw img { width: 92%; height: 92%; image-rendering: pixelated; }
+  .qrw::after { content: ''; position: absolute; left: 0; right: 0; height: 18%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--g) 35%, transparent), transparent);
+                animation: scan 2.6s ease-in-out infinite; mix-blend-mode: multiply; }
+  @keyframes scan { 0%, 100% { top: -18%; } 50% { top: 100%; } }
+  .pinfo { width: 44vh; }
+  .pinfo h2 { margin: 0 0 1vh; font-size: 4vh; font-weight: 750; letter-spacing: -.1vh; }
+  .pinfo ol { margin: 0 0 2.4vh; padding-left: 2.4vh; font-size: 1.85vh; line-height: 1.7; color: rgba(255,255,255,.75); }
+  .pinfo .url { font-size: 1.5vh; color: rgba(255,255,255,.45); word-break: break-all; margin-bottom: 2.6vh; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vh; }
+  .slot { display: flex; align-items: center; gap: .8vw; padding: 1.3vh 1vw; border-radius: 1.4vh; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.15); font-size: 1.6vh; color: rgba(255,255,255,.45); }
+  .slot i { width: 1.4vh; height: 1.4vh; border-radius: 50%; background: rgba(255,255,255,.2); flex: none; }
+  .slot.on { border-style: solid; border-color: var(--sc); color: #fff; background: color-mix(in srgb, var(--sc) 14%, transparent); animation: join .5s cubic-bezier(.2,.9,.2,1); }
+  .slot.on i { background: var(--sc); box-shadow: 0 0 1.4vh var(--sc); }
+  .slot b { display: block; font-size: 1.7vh; } .slot small { font-size: 1.3vh; color: rgba(255,255,255,.6); }
+  @keyframes join { from { transform: scale(.9); } }
+  .pwarn { margin-top: 2vh; font-size: 1.6vh; color: #f3d36a; }
+
   /* ---------- overlays */
   #toast { position: fixed; left: 50%; bottom: 11vh; transform: translate(-50%, 2vh); padding: 1.4vh 2vw; border-radius: 99px; z-index: 30;
            font-size: 1.9vh; font-weight: 650; opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.2,1); pointer-events: none; background: rgba(20,20,26,.7); }
@@ -242,6 +267,16 @@
     <div id="qList"></div>
   </div>
 
+  <div id="padOv"><div class="box glass">
+    <div class="qrw"><img id="padQr" alt="" /></div>
+    <div class="pinfo">
+      <h2>Геймпад з телефона</h2>
+      <ol><li>Телефон у тій самій Wi‑Fi, що й ПК</li><li>Відскануй QR камерою телефона</li><li>Натисни «Почати грати» і поверни телефон</li></ol>
+      <div class="url" id="padUrl">запускаю…</div>
+      <div class="slots" id="padSlots"></div>
+      <div class="pwarn" id="padWarn" hidden></div>
+    </div>
+  </div></div>
   <div id="launch"><div class="lc"><div id="lCover"></div><b id="lName"></b><small><span class="spin"></span>запускаю…</small></div></div>
   <div id="confirm"><div class="box glass"><b id="cT"></b><small id="cS"></small><p><span class="btn" id="cYes"><span class="gk a">A</span>Так</span><span class="btn alt" id="cNo"><span class="gk b">B</span>Ні</span></p></div></div>
   <div id="toast" class="glass"></div>
@@ -437,6 +472,7 @@
       { ic: 0xF057E, t: 'Гучність', s: '', vol: true },
       { ic: 0xF0379, t: 'На робочий стіл', s: 'вийти з консолі', run: () => hide() },
       { ic: 0xF0208, t: 'Сховані ігри', s: '', run: () => { const v = localStorage.getItem('valo.console.showHidden') === '1'; localStorage.setItem('valo.console.showHidden', v ? '0' : '1'); renderSys(); bgKey = ''; renderLib(); }, lab: () => localStorage.getItem('valo.console.showHidden') === '1' ? 'показуються (A — сховати)' : 'не показуються (A — показати)' },
+      { ic: 0xF0297, t: 'Геймпади з телефона', s: 'QR-код: телефон стане геймпадом Xbox', run: () => openPad() },
       { ic: 0xF0450, t: 'Оновити бібліотеку', s: 'знайти нові ігри', run: () => { toast('Шукаю ігри…'); loadLib(); } },
       { ic: 0xF075A, t: 'Звуки інтерфейсу', s: '', run: () => { localStorage.setItem('valo.console.sounds', soundsOn() ? '0' : '1'); renderSys(); sfx('ok'); }, lab: () => soundsOn() ? 'увімкнено (A — вимкнути)' : 'вимкнено (A — увімкнути)' },
       { ic: 0xF04B2, t: 'Сон', s: '', confirm: 'Перевести ПК у сон?', run: () => zebar.shellExec('rundll32', ['powrprof.dll,SetSuspendState', '0,1,0']).catch(() => {}) },
@@ -473,6 +509,7 @@
       { ic: 0xF057E, t: 'Гучність', vol: true },
       { ic: 0xF040A, t: 'Музика: пауза / грати', media: 'toggle', sub: () => (providers.outputMap.media?.session?.isPlaying ? 'грає' : 'на паузі') },
       { ic: 0xF04AD, t: 'Наступна пісня', media: 'next' },
+      { ic: 0xF0297, t: 'Геймпад з телефона', sub: () => 'показати QR-код', run: () => { closeQuick(); openPad(); } },
       { ic: 0xF0379, t: 'На робочий стіл', run: () => { closeQuick(); hide(); } },
       { ic: 0xF04B2, t: 'Сон', confirm: 'Перевести ПК у сон?', run: () => zebar.shellExec('rundll32', ['powrprof.dll,SetSuspendState', '0,1,0']).catch(() => {}) },
       { ic: 0xF0425, t: 'Вимкнути', confirm: 'Вимкнути ПК?', run: () => zebar.shellExec('shutdown', ['/s', '/t', '0']).catch(() => {}) },
@@ -489,7 +526,7 @@
       }
       const box = $('qList'); box.innerHTML = '';
       QUICK.forEach((x, i) => {
-        if (i === 3) { const s = document.createElement('div'); s.className = 'qsep'; box.append(s); }
+        if (i === 4) { const s = document.createElement('div'); s.className = 'qsep'; box.append(s); }
         const r = document.createElement('div'); r.className = 'qi' + (i === qsel ? ' sel' : '');
         r.innerHTML = '<i class="nf"></i><div><b></b><small></small></div>';
         r.querySelector('.nf').textContent = G(x.media === 'toggle' && m?.isPlaying ? 0xF03E4 : x.ic); r.querySelector('b').textContent = x.t;
@@ -512,6 +549,36 @@
       x.run();
     }
 
+    // ---------- phone gamepads (valo-pad.ps1 / valo-pad.cs): every phone = one Xbox 360 pad through ViGEmBus
+    const PCOL = ['#5aa9ff', '#f37b7b', '#74d68a', '#f3d36a'];
+    let phoneOn = false, padTimer = 0, padPrev = 0;
+    function renderSlots(pads) {
+      const box = $('padSlots'); box.innerHTML = '';
+      for (let i = 1; i <= 4; i++) {
+        const p = (pads || []).find(x => x.slot === i), d = document.createElement('div');
+        d.className = 'slot' + (p ? ' on' : ''); d.style.setProperty('--sc', PCOL[i - 1]);
+        d.innerHTML = '<i></i><div><b></b><small></small></div>';
+        d.querySelector('b').textContent = 'Гравець ' + i; d.querySelector('small').textContent = p ? p.name : 'вільно';
+        box.append(d);
+      }
+      const n = (pads || []).length;
+      if (n > padPrev) { sfx('ok'); toast((pads.find(x => x.slot === n)?.name || 'Телефон') + ' під’єднано'); }
+      padPrev = n;
+    }
+    async function openPad() {
+      phoneOn = true; $('padOv').classList.add('on'); sfx('open'); hints();
+      $('padUrl').textContent = 'запускаю…'; $('padWarn').hidden = true; renderSlots([]);
+      const o = await ps('valo-pad.ps1', '-Start');
+      if (!phoneOn) return;
+      if (o?.qr) { $('padQr').src = 'data:image/png;base64,' + o.qr; $('padUrl').textContent = o.url; }
+      else { $('padUrl').textContent = ''; $('padWarn').hidden = false; $('padWarn').textContent = 'ПК не в мережі Wi‑Fi або дротовій мережі — телефону нікуди під’єднатися.'; }
+      if (o && !o.vigem) { $('padWarn').hidden = false; $('padWarn').textContent = 'Не знайдено драйвер ViGEmBus — телефон під’єднається, але гри його не побачать.'; }
+      const poll = async () => { if (!phoneOn) return; const st = await ps('valo-pad.ps1', '-Status'); if (phoneOn && st) renderSlots(st.pads); padTimer = setTimeout(poll, 1500); };
+      poll();
+    }
+    function closePad() { phoneOn = false; clearTimeout(padTimer); $('padOv').classList.remove('on'); sfx('back'); hints(); }
+    $('padOv').onclick = e => { if (e.target.id === 'padOv') closePad(); };
+
     // ---------- tabs, hints, status
     function movePill() {
       const b = document.querySelector('nav button.on'), n = document.querySelector('nav'); if (!b || !n) return;
@@ -530,10 +597,10 @@
     $('xClose').onclick = () => hide();
     $('hPlay').onclick = () => play();
     function hints() {
-      const H = quick ? [['a', 'A', 'Вибрати'], ['b', 'B', 'Закрити меню']]
+      const H = phoneOn ? [['b', 'B', 'Готово']] : quick ? [['a', 'A', 'Вибрати'], ['b', 'B', 'Закрити меню']]
         : { lib: [['a', 'A', 'Грати'], ['x', 'X', 'Швидке меню'], ['y', 'Y', 'Сховати / показати'], ['b', 'B', 'Закрити']], vg: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']], sys: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']] }[tab];
       $('hints').innerHTML = '';
-      for (const [c, k, t] of [...H, ...(quick ? [] : [['w', 'LB  RB', 'Розділи']])]) {
+      for (const [c, k, t] of [...H, ...(quick || phoneOn ? [] : [['w', 'LB  RB', 'Розділи']])]) {
         const s = document.createElement('span'); s.onclick = () => act(c === 'w' ? 'rb' : c);
         s.innerHTML = `<span class="gk ${c}"></span>`; s.firstChild.textContent = k; s.append(t); $('hints').append(s);
       }
@@ -549,6 +616,7 @@
         else if (a === 'b') { sfx('back'); $('confirm').classList.remove('on'); confirmFn = null; }
         return;
       }
+      if (phoneOn) { if (a === 'b' || a === 'a' || a === 'x' || a === 'menu') closePad(); return; }
       if (quick) {
         const x = QUICK[qsel];
         if (a === 'b' || a === 'x' || a === 'menu') closeQuick();
@@ -652,6 +720,7 @@
       if (!visible) return;
       visible = false; if (!keepSession) session = false;
       if (quick) { quick = false; $('quick').classList.remove('on'); $('quickDim').classList.remove('on'); }
+      if (phoneOn) { phoneOn = false; clearTimeout(padTimer); $('padOv').classList.remove('on'); }
       $('app').classList.remove('show'); fxOn = false;
       if (!keepSession) localStorage.setItem('valo.console.open', '0');
       // if the window cannot hide, close it (the dock starts it again next time)
