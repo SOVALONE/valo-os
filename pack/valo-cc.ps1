@@ -78,7 +78,9 @@ switch ($Action) {
             $null = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
             $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
             if ($st) {
-                $ns = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
+                # PowerShell 5.1 cannot pass the WinRT stream to AsStreamForRead directly (it stays a bare __ComObject): call it through reflection
+                $null = [Windows.Storage.Streams.IInputStream, Windows.Storage.Streams, ContentType = WindowsRuntime]
+                $ns = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [Type[]]@([Windows.Storage.Streams.IInputStream])).Invoke($null, @($st))
                 $ms = New-Object IO.MemoryStream; $ns.CopyTo($ms)
                 if ($ms.Length -gt 0) { $art = [Convert]::ToBase64String($ms.ToArray()) }
             }

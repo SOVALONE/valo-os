@@ -705,7 +705,7 @@ Log 'hook...'; [ValoShell]::StartKeyHook(); Log 'hook ok'
 [PreviewForm]::Start(); Log 'preview ok'
 [ValoShell]::StartStdinReader()
 [ValoShell]::StartDockWatch()
-[ValoWatch]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start()
+[ValoWatch]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start(); [DeskKeeper]::Start()
 $last = ''
 $iconsSent = @{}
 $tick = 0

@@ -1,0 +1,14 @@
+{
+    "AppVersion":  "1.0.0.0",
+    "Title":  "valo.os — Орбіта",
+    "Thumbnail":  "thumbnail.png",
+    "Preview":  null,
+    "Desc":  "Кільця з точок і коло спектра навколо знака valo — дихають під звук.",
+    "Author":  "valo.os",
+    "License":  "MIT",
+    "Contact":  "",
+    "Type":  1,
+    "FileName":  "index.html",
+    "Arguments":  "--audio",
+    "IsAbsolutePath":  false
+}

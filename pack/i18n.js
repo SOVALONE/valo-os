@@ -166,6 +166,18 @@ Enter — скопіювати|Enter — copy|Enter — copiază
 японську|Japanese|japoneză
 мова тексту визначається сама; текст, що вже цією мовою, — українською (або англійською)|the source language is detected automatically; text already in it goes to Ukrainian (or English)|limba textului se detectează automat; textul deja în ea — în ucraineană (sau engleză)
 будь-яка мова → обрана нижче; текст надсилається в Google Перекладач (запасний — MyMemory)|any language → the one chosen below; text is sent to Google Translate (fallback MyMemory)|orice limbă → cea aleasă mai jos; textul se trimite la Google Translate (rezervă MyMemory)
+Скляні пластинки|Glass plates|Plăci de sticlă
+Суцільні|Solid|Opace
+Без фону|No background|Fără fundal
+Пауза|Paused|Pauză
+Угорі|Top|Sus
+Унизу|Bottom|Jos
+Точки|Dots|Puncte
+Скинути|Reset|Resetează
+Пульс|Pulse|Puls
+Орбіта|Orbit|Orbită
+Поле|Field|Câmp
+Точки реагують на музику й системні звуки.|The dots react to music and system sounds.|Punctele reacționează la muzică și sunetele sistemului.
 Значки на робочому столі|Desktop icons|Pictograme pe desktop
 ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)|app shortcuts and files over the wallpaper (off — a clean desktop)|scurtături și fișiere peste imaginea de fundal (oprit — desktop curat)
 Files — провідник за замовчуванням|Files — default file manager|Files — managerul de fișiere implicit

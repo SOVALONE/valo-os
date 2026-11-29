@@ -50,6 +50,11 @@
   .seg.wpgrid { grid-template-columns: 1fr 1fr 1fr; }
   .seg.wpgrid button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 4px; font-size: 11px; }
   .seg.wpgrid button i { width: 100%; height: 34px; border-radius: 6px; background-size: cover; background-position: center; }
+  .wpcol { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 2px 0 8px; }
+  .wpcol label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 8px 4px 4px; border-radius: 8px; background: var(--chip-hi); cursor: pointer; }
+  .wpcol input[type=color] { width: 26px; height: 22px; border: none; padding: 0; background: none; border-radius: 5px; cursor: pointer; }
+  .wpcol button { all: unset; cursor: pointer; font-size: 12px; padding: 5px 10px; border-radius: 8px; background: var(--chip-hi); }
+  .wpcol button:hover { color: var(--pink); }
   .seg button.on { background: var(--pink); color: var(--ink); font-weight: 600; }
   .seg.three { grid-template-columns: 1fr 1fr 1fr; }
   #sizeWrap { display: flex; flex-direction: column; gap: 12px; }
@@ -320,6 +325,12 @@
       <h3>Живі шпалери</h3>
       <div class="seg" id="wpSeg"><button data-wp="1">Змінювати з темою</button><button data-wp="0">Не чіпати</button></div>
       <div class="seg wpgrid" id="wpPick"></div>
+      <div class="wpcol" id="wpCol" hidden>
+        <label><input type="color" id="wpTop" /><span>Угорі</span></label>
+        <label><input type="color" id="wpBot" /><span>Унизу</span></label>
+        <label><input type="color" id="wpDots" /><span>Точки</span></label>
+        <button id="wpReset">Скинути</button>
+      </div>
       <div class="hint" id="wpHint">Потрібен Lively Wallpaper. Кожна тема має свої анімовані шпалери, що реагують на музику.</div>
       <div class="seg" id="lockSeg"><button data-lock="1">Екран блокування під тему</button><button data-lock="0">Не чіпати</button></div>
       <h3>Погода</h3>
@@ -548,13 +559,33 @@
       }
       // every valo live wallpaper: pick one by hand (then the theme no longer changes it)
       const pick = $('wpPick'); pick.innerHTML = '';
-      for (const w of ['sakura', 'night', 'matcha', 'latte', 'graphite', 'sunset']) {
+      for (const w of ['sakura', 'night', 'matcha', 'latte', 'graphite', 'sunset', ...Object.keys(DOTWP)]) {
         const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>';
-        b.querySelector('i').style.background = `linear-gradient(135deg, ${THEMES[w]?.vars?.accent || '#888'}, ${THEMES[w]?.vars?.solid || '#222'})`;
-        b.querySelector('span').textContent = THEMES[w]?.name || w;
+        const dc = DOTWP[w] && dotColors(w);
+        b.querySelector('i').style.background = dc
+          ? `radial-gradient(circle at 30% 40%, ${dc[2]} 0 1.5px, transparent 2px) 0 0/9px 9px, linear-gradient(180deg, ${dc[0]}, ${dc[1]})`
+          : `linear-gradient(135deg, ${THEMES[w]?.vars?.accent || '#888'}, ${THEMES[w]?.vars?.solid || '#222'})`;
+        b.querySelector('span').textContent = DOTWP[w]?.name || THEMES[w]?.name || w;
         b.classList.toggle('on', cur.wallSync === false && cur.wallPick === w);
         b.onclick = () => { saveTheme({ wallSync: false, wallPick: w }); renderSettings(); setLive(w); };
         pick.append(b);
+      }
+      // colours of the audio-reactive dot wallpapers (Пульс / Орбіта / Поле): gradient top / bottom + dots
+      const dw = cur.wallSync === false && DOTWP[cur.wallPick] ? cur.wallPick : null;
+      $('wpCol').hidden = !dw;
+      if (dw) {
+        const [t0, b0, d0] = dotColors(dw);
+        $('wpTop').value = t0; $('wpBot').value = b0; $('wpDots').value = d0;
+        let tm = 0;
+        const apply = () => {
+          const c = [$('wpTop').value, $('wpBot').value, $('wpDots').value];
+          saveTheme({ dotColors: { ...(getTheme().dotColors || {}), [dw]: c } });
+          clearTimeout(tm); tm = setTimeout(() => setDotColors(dw, c), 250);
+          const i = [...$('wpPick').children].find(x => x.classList.contains('on'))?.querySelector('i');
+          if (i) i.style.background = `radial-gradient(circle at 30% 40%, ${c[2]} 0 1.5px, transparent 2px) 0 0/9px 9px, linear-gradient(180deg, ${c[0]}, ${c[1]})`;
+        };
+        for (const id of ['wpTop', 'wpBot', 'wpDots']) $(id).oninput = apply;
+        $('wpReset').onclick = () => { const d = DOTWP[dw]; $('wpTop').value = d.top; $('wpBot').value = d.bottom; $('wpDots').value = d.dots; apply(); };
       }
       for (const b of $('lockSeg').querySelectorAll('button')) {
         b.classList.toggle('on', (b.dataset.lock === '1') === !!cur.lockSync);
@@ -691,6 +722,8 @@
             cb.onchange = () => { setP({ deskW: { ...(P().deskW || {}), [id]: cb.checked }, ...(cb.checked ? { deskWidgets: true } : {}) }); if (cb.checked) renderFeats(); };
             s.append(l);
           }
+          const st = document.createElement('label'); st.innerHTML = '<span>вигляд</span> <select><option value="glass">Скляні пластинки</option><option value="solid">Суцільні</option><option value="clear">Без фону</option></select>';
+          st.querySelector('select').value = p.deskStyle || 'glass'; st.querySelector('select').onchange = e => setP({ deskStyle: e.target.value }); s.append(st);
           box.append(s);
         }
         if (k === 'dlSort' && p.dlSort) {
@@ -1117,10 +1150,20 @@
     };
 
     // ---------- live wallpaper per theme (Lively Wallpaper, valo-wallpaper.ps1)
+    // audio-reactive dot wallpapers with their own colours (defaults = wallpapers\src\wallpaper.js SCENE_COLORS)
+    const DOTWP = {
+      pulse: { name: 'Пульс', top: '#0d0f1c', bottom: '#2a1240', dots: '#e9e6ff' },
+      orbit: { name: 'Орбіта', top: '#03121a', bottom: '#0b3440', dots: '#9ef0ff' },
+      field: { name: 'Поле', top: '#120a1c', bottom: '#3d1424', dots: '#ffb38a' },
+    };
+    const dotColors = w => getTheme().dotColors?.[w] || [DOTWP[w].top, DOTWP[w].bottom, DOTWP[w].dots];
+    const setDotColors = (w, c) => zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-wallpaper.ps1', '-Theme', w, '-Colors', c.join(',')]).catch(() => {});
     function setLive(w) {
       zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-wallpaper.ps1', '-Theme', w]).then(r => {
         let o = null; try { o = JSON.parse((r.stdout || '').trim()); } catch { }
-        $('wpHint').textContent = o?.ok ? 'Живі шпалери «' + (THEMES[w]?.name || w) + '» увімкнено.' : (o?.error || 'Не вдалося змінити шпалери') + '.';
+        $('wpHint').textContent = o?.ok ? 'Живі шпалери «' + (DOTWP[w]?.name || THEMES[w]?.name || w) + '» увімкнено.' + (DOTWP[w] ? ' Точки реагують на музику й системні звуки.' : '') : (o?.error || 'Не вдалося змінити шпалери') + '.';
+        // own colours of a dot wallpaper: once Lively has loaded it
+        if (o?.ok && DOTWP[w] && getTheme().dotColors?.[w]) setTimeout(() => setDotColors(w, dotColors(w)), 2500);
       }).catch(() => {});
     }
     // all valo live wallpapers into Lively's library (new ones after an update), then the current theme's one once

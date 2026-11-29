@@ -15,8 +15,17 @@
   ];
 
   const startTheme = Math.max(0, THEMES.findIndex(t => t.id === (window.VALO_THEME || 'sakura')));
-  const P = { theme: startTheme, speed: 100, density: 100, mark: true, clock: false, parallax: true, audio: true };
+  // window.VALO_SCENE: one of the audio-reactive dot scenes (pulse / orbit / field) with its own colours instead of a panel theme
+  const SCENE_ID = window.VALO_SCENE || '';
+  const SCENE_COLORS = {
+    pulse: { top: '#0d0f1c', bottom: '#2a1240', dots: '#e9e6ff' },
+    orbit: { top: '#03121a', bottom: '#0b3440', dots: '#9ef0ff' },
+    field: { top: '#120a1c', bottom: '#3d1424', dots: '#ffb38a' },
+  };
+  const P = { theme: startTheme, speed: 100, density: 100, mark: true, clock: false, parallax: true, audio: true, sens: 100,
+              ...(SCENE_COLORS[SCENE_ID] || SCENE_COLORS.pulse) };
   const A = { bass: 0, level: 0, sb: 0, sl: 0 };   // raw and smoothed music levels
+  const SPEC = new Float32Array(64), RAW = new Float32Array(64);   // spectrum, 64 bands low -> high (raw peaks / smoothed)
 
   const cv = document.getElementById('c');
   const ctx = cv.getContext('2d');
@@ -370,15 +379,136 @@
     };
   };
 
+  // ======================================================================== audio-reactive dot scenes
+  // Everything that sounds on the PC (music, videos, system sounds) comes in through Lively's loopback capture.
+  // Colours: P.top / P.bottom (background gradient), P.dots; they change live from Lively's «Налаштувати» panel or valo's menu.
+  function bgGrad() { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.top); g.addColorStop(1, P.bottom); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  const band = i => SPEC[clamp(i | 0, 0, SPEC.length - 1)];
+  function dotGlow(x, y, r, a) {
+    if (a < 0.02) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(P.dots, a)); g.addColorStop(1, rgba(P.dots, 0));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // ---------- Пульс: the Графіт network, every dot listens to its own frequency band; the bass pushes the net outwards
+  SCENES.pulse = () => {
+    let pts;
+    return {
+      init() {
+        pts = Array.from({ length: count(150) }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-1, 1) * 12 * S, vy: rnd(-1, 1) * 12 * S,
+          b: Math.floor(Math.pow(Math.random(), 1.6) * 48), r: rnd(1.3, 2.4), e: 0 }));
+      },
+      draw(t, dt) {
+        bgGrad();
+        drawMark(W / 2, H / 2, M * 0.34, P.dots, 0.05);
+        const cx = W / 2, cy = H / 2, link = (165 + 110 * A.sl) * S, mx = mouse.x * W, my = mouse.y * H;
+        for (const p of pts) {
+          p.e += (band(p.b) - p.e) * 0.35;
+          const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1, push = A.sb * 120 * S;
+          p.x += (p.vx + dx / d * push) * dt; p.y += (p.vy + dy / d * push) * dt;
+          if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx); } if (p.x > W) { p.x = W; p.vx = -Math.abs(p.vx); }
+          if (p.y < 0) { p.y = 0; p.vy = Math.abs(p.vy); } if (p.y > H) { p.y = H; p.vy = -Math.abs(p.vy); }
+        }
+        ctx.lineWidth = 1 * S;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          for (let j = i + 1; j < pts.length; j++) {
+            const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < link) { ctx.strokeStyle = rgba(P.dots, (1 - d / link) * (0.22 + 0.55 * Math.max(a.e, b.e))); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+          }
+          if (P.parallax) { const d = Math.hypot(a.x - mx, a.y - my); if (d < link * 1.3) { ctx.strokeStyle = rgba(P.dots, (1 - d / (link * 1.3)) * 0.3); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.stroke(); } }
+        }
+        for (const p of pts) {
+          dotGlow(p.x, p.y, (8 + 26 * p.e) * S, 0.35 * p.e);
+          ctx.fillStyle = rgba(P.dots, 0.6 + 0.4 * Math.min(1, p.e * 2)); ctx.beginPath(); ctx.arc(p.x, p.y, p.r * S * (1 + p.e * 2.4), 0, 6.3); ctx.fill();
+        }
+      },
+    };
+  };
+
+  // ---------- Орбіта: rings of dots around the mark; each ring breathes with its band, a spectrum circle in the middle
+  SCENES.orbit = () => {
+    let rings, stars;
+    return {
+      init() {
+        const n = Math.max(3, Math.round(6 * P.density / 100));
+        rings = Array.from({ length: n }, (_, i) => ({ r: (0.16 + i * 0.075) * M, k: Math.round(28 + i * 14), sp: (i % 2 ? -1 : 1) * rnd(0.04, 0.12), ph: rnd(0, 6), b: 4 + i * 7, e: 0 }));
+        stars = Array.from({ length: count(160) }, () => ({ x: rnd(0, W), y: rnd(0, H), z: rnd(0.2, 1), b: Math.floor(rnd(10, 60)) }));
+      },
+      draw(t) {
+        bgGrad();
+        for (const s of stars) { const e = band(s.b); ctx.fillStyle = rgba(P.dots, s.z * (0.25 + 0.6 * e)); ctx.fillRect(s.x, s.y, 1.6 * S * (1 + e), 1.6 * S * (1 + e)); }
+        const cx = W / 2 + (P.parallax ? (pm.x - 0.5) * 30 * S : 0), cy = H / 2 + (P.parallax ? (pm.y - 0.5) * 30 * S : 0);
+        dotGlow(cx, cy, M * (0.22 + 0.25 * A.sb), 0.12 + 0.25 * A.sb);
+        drawMark(cx, cy, M * 0.16 * (1 + A.sb * 0.12), P.dots, 0.5);
+        // spectrum circle
+        const R0 = M * 0.105, N = 96;
+        ctx.lineWidth = 2 * S; ctx.lineCap = 'round';
+        for (let i = 0; i < N; i++) {
+          const a = i / N * Math.PI * 2 - Math.PI / 2, e = band(Math.abs(i - N / 2) / (N / 2) * 40), len = (3 + 60 * e) * S;
+          ctx.strokeStyle = rgba(P.dots, 0.35 + 0.6 * e);
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R0, cy + Math.sin(a) * R0); ctx.lineTo(cx + Math.cos(a) * (R0 + len), cy + Math.sin(a) * (R0 + len)); ctx.stroke();
+        }
+        for (const r of rings) {
+          r.e += (band(r.b) - r.e) * 0.3;
+          const rad = r.r * (1 + r.e * 0.18), pts = [];
+          for (let i = 0; i < r.k; i++) {
+            const a = i / r.k * Math.PI * 2 + r.ph + t * r.sp, wob = Math.sin(i * 3 + t * 2) * r.e * 14 * S;
+            pts.push([cx + Math.cos(a) * (rad + wob), cy + Math.sin(a) * (rad + wob)]);
+          }
+          ctx.strokeStyle = rgba(P.dots, 0.08 + 0.3 * r.e); ctx.lineWidth = 1 * S; ctx.beginPath();
+          pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke();
+          for (const [x, y] of pts) { ctx.fillStyle = rgba(P.dots, 0.55 + 0.45 * r.e); ctx.beginPath(); ctx.arc(x, y, (1.4 + 2.2 * r.e) * S, 0, 6.3); ctx.fill(); }
+        }
+      },
+    };
+  };
+
+  // ---------- Поле: a field of dots in perspective; the spectrum rolls towards you as waves
+  SCENES.field = () => {
+    let cols, rows, hist;
+    return {
+      init() {
+        cols = Math.round(72 * Math.sqrt(P.density / 100)); rows = Math.round(44 * Math.sqrt(P.density / 100));
+        hist = Array.from({ length: rows }, () => new Float32Array(cols));
+      },
+      draw(t, dt) {
+        bgGrad();
+        drawMark(W / 2, H * 0.3, M * 0.2, P.dots, 0.06);
+        // newest spectrum row at the back (last), rows travel to the front (index 0)
+        if (!this.acc) this.acc = 0;
+        this.acc += dt;
+        if (this.acc > 0.05) {
+          this.acc = 0; hist.shift();
+          const row = new Float32Array(cols);
+          for (let c = 0; c < cols; c++) { const m = Math.abs(c - (cols - 1) / 2) / ((cols - 1) / 2); row[c] = band(m * 46) * (1 - m * 0.35); }
+          hist.push(row);
+        }
+        // ground-plane projection: row r is at depth Z (r = 0 nearest); screen y = horizon + f*h/Z, x = W/2 + f*X/Z
+        const horizon = H * 0.4 + (P.parallax ? (pm.y - 0.5) * 40 * S : 0), sway = P.parallax ? (pm.x - 0.5) * 3 : 0;
+        const fh = (H * 1.02 - horizon), f = W / 30;
+        for (let r = rows - 1; r >= 0; r--) {
+          const Z = 1 + r * 0.16, near = 1 - r / rows;
+          for (let c = 0; c < cols; c++) {
+            const X = (c / (cols - 1) - 0.5) * 44 + sway, e = hist[r][c];
+            const x = W / 2 + f * X / Z, y = horizon + fh / Z - (e * 9 + Math.sin(X * 0.35 + t * 1.3 + r * 0.3) * 0.25) * f / Z;
+            if (x < -10 || x > W + 10) continue;
+            const a = (0.2 + 0.8 * near) * (0.5 + 0.5 * Math.min(1, e * 2.5));
+            ctx.fillStyle = rgba(P.dots, a); ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, 4.2 / Z * (1 + e * 1.2)) * S, 0, 6.3); ctx.fill();
+          }
+        }      },
+    };
+  };
+
   // ======================================================================== runtime
   function setTheme(i) {
     P.theme = clamp(i | 0, 0, THEMES.length - 1);
-    theme = THEMES[P.theme];
-    scene = SCENES[theme.id](theme.c);
+    theme = THEMES[SCENE_ID ? 4 : P.theme];
+    scene = SCENE_ID && SCENES[SCENE_ID] ? SCENES[SCENE_ID](theme.c) : SCENES[theme.id](theme.c);
     scene.init();
     const clk = document.getElementById('clock');
-    clk.style.color = theme.c.text;
-    document.body.style.background = theme.c.solid;
+    clk.style.color = SCENE_ID ? P.dots : theme.c.text;
+    document.body.style.background = SCENE_ID ? P.bottom : theme.c.solid;
   }
   function resize() {
     W = cv.width = window.innerWidth; H = cv.height = window.innerHeight;
@@ -403,13 +533,15 @@
     pm.x += (mouse.x - pm.x) * 0.05; pm.y += (mouse.y - pm.y) * 0.05;
     A.bass *= 0.9; A.level *= 0.9;                      // decays when the music stops
     A.sb += (A.bass - A.sb) * 0.3; A.sl += (A.level - A.sl) * 0.15;
+    for (let i = 0; i < SPEC.length; i++) { RAW[i] *= 0.88; SPEC[i] += (RAW[i] - SPEC[i]) * (RAW[i] > SPEC[i] ? 0.55 : 0.18); }
     const boost = 1 + A.sl * 1.6;
     simT += dt * (boost - 1);
     scene.draw(simT, dt * boost);
     if (A.sb > 0.02) {                                   // bass glow from the bottom edge
       const g = ctx.createRadialGradient(W / 2, H * 1.05, 0, W / 2, H * 1.05, M * 0.9);
-      g.addColorStop(0, rgba(theme.c.accent, Math.min(0.35, A.sb * 0.3))); g.addColorStop(1, rgba(theme.c.accent, 0));
-      ctx.fillStyle = g; ctx.fillRect(0, H * 0.3, W, H * 0.75);
+      const gc = SCENE_ID ? P.dots : theme.c.accent;
+      g.addColorStop(0, rgba(gc, Math.min(0.35, A.sb * 0.3))); g.addColorStop(1, rgba(gc, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     requestAnimationFrame(frame);
   }
@@ -420,14 +552,21 @@
   // Lively Wallpaper audio (needs "--audio" in LivelyInfo Arguments): 128 values, usually 0..1
   window.livelyAudioListener = arr => {
     if (!P.audio || !arr || !arr.length) return;
-    let b = 0, l = 0; const n = arr.length, nb = Math.max(1, Math.round(n / 10));
-    for (let i = 0; i < n; i++) { const v = Math.min(1.5, Math.max(0, +arr[i] || 0)); l += v; if (i < nb) b += v; }
+    let b = 0, l = 0; const n = arr.length, nb = Math.max(1, Math.round(n / 10)), k = (P.sens || 100) / 100;
+    for (let i = 0; i < n; i++) { const v = Math.min(1.5, Math.max(0, (+arr[i] || 0) * k)); l += v; if (i < nb) b += v; }
+    // 64 bands; Lively's array is linear in frequency, so the low bands get a finer share
+    for (let j = 0; j < SPEC.length; j++) {
+      const a0 = Math.floor(Math.pow(j / SPEC.length, 1.8) * n), a1 = Math.max(a0 + 1, Math.floor(Math.pow((j + 1) / SPEC.length, 1.8) * n));
+      let m = 0; for (let i = a0; i < a1 && i < n; i++) m = Math.max(m, (+arr[i] || 0) * k);
+      RAW[j] = Math.max(RAW[j], Math.min(1.2, m * (1 + j / SPEC.length * 1.5)));
+    }
     A.bass = Math.max(A.bass, Math.min(1.2, b / nb)); A.level = Math.max(A.level, Math.min(1.2, l / n * 2));
   };
 
   // Lively Wallpaper: called once per property at load, then on every change
   window.livelyPropertyListener = (name, val) => {
-    if (name === 'theme') { if ((val | 0) !== P.theme) setTheme(val); }
+    if (name === 'theme') { if (!SCENE_ID && (val | 0) !== P.theme) setTheme(val); }
+    else if (name === 'top' || name === 'bottom' || name === 'dots') { if (/^#[0-9a-f]{6}/i.test(String(val))) { P[name] = String(val).slice(0, 7); document.body.style.background = P.bottom; markKey = ''; } }
     else if (name in P) {
       P[name] = val;
       if (name === 'density') scene.init();
@@ -439,6 +578,8 @@
   const q = new URLSearchParams(location.search);
   if (q.get('theme')) { const i = THEMES.findIndex(t => t.id === q.get('theme')); if (i >= 0) P.theme = i; }
   if (q.get('clock')) P.clock = q.get('clock') === '1';
+  for (const k of ['top', 'bottom', 'dots']) if (q.get(k)) P[k] = '#' + q.get(k).replace('#', '');
+  if (q.get('demo')) setInterval(() => window.livelyAudioListener(Array.from({ length: 128 }, (_, i) => Math.max(0, (0.9 - i / 128) * (0.5 + 0.5 * Math.sin(performance.now() / 180 + i / 6)) * (0.6 + Math.random() * 0.5)))), 33);
 
   resize();
   setTheme(P.theme);

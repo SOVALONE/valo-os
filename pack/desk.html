@@ -14,8 +14,23 @@
   /* widgets fill columns top-down; the first column sits at the right edge, more columns grow to the left */
   #g { position: absolute; top: 6px; right: 6px; width: calc(3 * var(--cw) + 2 * var(--gap)); 
        display: flex; flex-direction: column; flex-wrap: wrap-reverse; align-content: flex-start; gap: var(--gap); }
-  .w { width: var(--cw); background: color-mix(in srgb, var(--solid) 62%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--border);
-       border-radius: calc(var(--radius) + 6px); padding: 14px 16px; animation: in .35s ease both; }
+  .w { width: var(--cw); position: relative; overflow: hidden; border-radius: calc(var(--radius) + 6px); padding: 14px 16px; animation: in .35s ease both;
+       background: color-mix(in srgb, var(--solid) 62%, transparent); border: 1px solid var(--border); }
+  .w > * { position: relative; z-index: 1; }
+  /* «Скло»: frosted glass plates — light sheen from the top-left edge, bright rim, soft shadow */
+  body.s-glass .w { background: linear-gradient(140deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.06) 38%, color-mix(in srgb, var(--solid) 30%, transparent) 100%);
+       border: 1px solid rgba(255,255,255,.16); border-top-color: rgba(255,255,255,.32); border-left-color: rgba(255,255,255,.24);
+       box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -18px 30px -24px rgba(0,0,0,.35), 0 12px 32px -10px rgba(0,0,0,.45); }
+  body.s-glass .w::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+       background: linear-gradient(115deg, transparent 0 30%, rgba(255,255,255,.09) 38%, transparent 46%),
+                   radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,.12), transparent 60%); }
+  body.s-glass .w::after { content: ''; position: absolute; left: 12%; right: 12%; top: 0; height: 1px; z-index: 0;
+       background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+  /* «Суцільні»: the theme colour, almost opaque */
+  body.s-solid .w { background: color-mix(in srgb, var(--solid) 92%, transparent); border: 1px solid var(--border); box-shadow: 0 10px 28px -12px rgba(0,0,0,.5); }
+  /* «Без фону»: only text over the wallpaper */
+  body.s-clear .w { background: transparent; border-color: transparent; text-shadow: 0 1px 12px rgba(0,0,0,.65), 0 0 2px rgba(0,0,0,.5); }
+  body.s-clear .ring::before { opacity: .9; }
   @keyframes in { from { opacity: 0; transform: translateY(6px); } }
   .nf { font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; font-style: normal; }
   h4 { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
@@ -34,19 +49,33 @@
   .days i { display: block; font-size: 18px; color: var(--text); margin: 2px 0; }
   .days b { color: var(--text); font-weight: 600; }
   /* music */
-  .mu { display: flex; gap: 12px; align-items: center; }
-  .art { width: 72px; height: 72px; border-radius: calc(var(--chipRadius) + 2px); flex: none; background: var(--hi) center/cover no-repeat;
-         display: grid; place-items: center; color: var(--accent); font-size: 30px; }
+  /* the cover, blown up and blurred, fills the card behind everything */
+  #muW { --tint: var(--accent); padding: 16px; }
+  #muW .bgart { position: absolute; inset: -30px; z-index: 0; background: center/cover no-repeat; filter: blur(28px) saturate(1.6) brightness(.55);
+                opacity: 0; transition: opacity .8s, background-image .8s; }
+  #muW.hasart .bgart { opacity: .85; }
+  #muW .shade { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.35)); }
+  .mu { display: flex; gap: 14px; align-items: center; }
+  .art { width: 92px; height: 92px; border-radius: 14px; flex: none; background: var(--hi) center/cover no-repeat;
+         display: grid; place-items: center; color: var(--tint); font-size: 36px; box-shadow: 0 10px 26px -8px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08);
+         transition: transform .4s ease; }
   .art.img { font-size: 0; }
-  .mi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .mi b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mi span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .prog { height: 3px; border-radius: 2px; background: var(--hi); margin-top: 6px; overflow: hidden; }
-  .prog div { height: 100%; width: 0; background: var(--accent); transition: width .9s linear; }
-  .ctl { display: flex; gap: 4px; margin-top: 6px; }
-  .ctl button { all: unset; cursor: pointer; width: 34px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; color: var(--text); font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; }
-  .ctl button:hover { background: var(--hi); }
-  .ctl button.main { background: var(--accent); color: var(--ink); }
+  #muW.playing .art { transform: scale(1.03); }
+  .mi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .mi b { font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mi span { font-size: 12.5px; color: color-mix(in srgb, var(--text) 70%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .src { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--tint); font-weight: 700; opacity: .9; }
+  .prog { height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); margin-top: 12px; position: relative; }
+  .prog div { height: 100%; width: 0; background: var(--tint); border-radius: 2px; transition: width .9s linear; position: relative; }
+  .prog div::after { content: ''; position: absolute; right: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px var(--tint); }
+  .times { display: flex; justify-content: space-between; font-size: 10.5px; color: color-mix(in srgb, var(--text) 60%, transparent); margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .ctl { display: flex; gap: 14px; margin-top: 6px; justify-content: center; align-items: center; }
+  .ctl button { all: unset; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--text);
+                font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; transition: background .2s, transform .15s; }
+  .ctl button:hover { background: rgba(255,255,255,.12); }
+  .ctl button:active { transform: scale(.92); }
+  .ctl button.main { width: 46px; height: 46px; font-size: 24px; background: #fff; color: #111; box-shadow: 0 6px 18px -6px var(--tint); }
+  .ctl button.main:hover { background: #fff; transform: scale(1.05); }
   .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-left: auto; }
   .eq i { width: 3px; background: var(--accent); border-radius: 1px; animation: eq 1s ease-in-out infinite; }
   .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
@@ -54,11 +83,12 @@
   @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 10px; } }
   /* system */
   .sys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; cursor: pointer; }
-  .ring { --p: 0; width: 58px; height: 58px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; position: relative;
-          background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--hi) 0); transition: --p .6s; }
-  .ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--solid); }
+  .ring { --p: 0; --c: var(--accent); width: 58px; height: 58px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; position: relative; }
+  .ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
+          background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.12) 0);
+          -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
   .ring b { position: relative; z-index: 1; font-size: 13px; font-weight: 600; }
-  .ring.hot { background: conic-gradient(#ff7a7a calc(var(--p) * 1%), var(--hi) 0); }
+  .ring.hot { --c: #ff7a7a; }
   .sys span { display: block; text-align: center; font-size: 11px; color: var(--muted); margin-top: 5px; white-space: nowrap; }
   /* calendar */
   .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
@@ -103,18 +133,21 @@
   <div class="w clock" data-w="clock"><b id="t">--:--</b><span id="d"></span></div>
 
   <div class="w" data-w="music" id="muW" hidden>
-    <h4><i class="nf">&#xF075A;</i>Зараз грає<span class="eq" id="eq"><i></i><i></i><i></i></span></h4>
+    <div class="bgart" id="bgart"></div><div class="shade"></div>
     <div class="mu">
       <div class="art nf" id="art">&#xF075A;</div>
       <div class="mi">
+        <span class="src" id="mSrc">Зараз грає</span>
         <b id="mTitle"></b><span id="mArtist"></span>
-        <div class="prog"><div id="mProg"></div></div>
-        <div class="ctl">
-          <button class="nf" id="mPrev" title="Попередній">&#xF04AE;</button>
-          <button class="nf main" id="mPlay" title="Пауза / відтворення">&#xF040A;</button>
-          <button class="nf" id="mNext" title="Наступний">&#xF04AD;</button>
-        </div>
       </div>
+      <span class="eq" id="eq" style="align-self:flex-start"><i></i><i></i><i></i></span>
+    </div>
+    <div class="prog"><div id="mProg"></div></div>
+    <div class="times"><span id="mPos"></span><span id="mLen"></span></div>
+    <div class="ctl">
+      <button class="nf" id="mPrev" title="Попередній">&#xF04AE;</button>
+      <button class="nf main" id="mPlay" title="Пауза / відтворення">&#xF040A;</button>
+      <button class="nf" id="mNext" title="Наступний">&#xF04AD;</button>
     </div>
   </div>
 
@@ -189,7 +222,14 @@
     // ---------- visibility + window size: the window shrinks to the widgets that are shown (right edge stays put)
     $('g').style.maxHeight = Math.max(400, screen.availHeight - 110) + 'px';   // fixed: the window's own height follows the widgets
     let shown = null, lastSize = '';
+    // Win+D / «Показати робочий стіл» puts the desktop above bottom-most windows: the helper says so (valo.ev.desktop) and the widgets lift
+    let lifted = false;
+    async function lift(on) {
+      if (on === lifted) return; lifted = on;
+      try { if (on) { await win.setAlwaysOnBottom(false); await win.setAlwaysOnTop(true); } else { await win.setAlwaysOnTop(false); await win.setAlwaysOnBottom(true); } } catch (e) { log('lift failed: ' + e); }
+    }
     async function vis() {
+      document.body.className = 's-' + (prefs().deskStyle || 'glass');
       const on = !!prefs().deskWidgets;
       if (on !== shown) { shown = on; try { on ? await win.show() : await win.hide(); } catch { } }
       for (const el of document.querySelectorAll('[data-w]')) el.classList.toggle('off', !enabled(el.dataset.w));
@@ -313,9 +353,33 @@
       try { const o = await zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-cc.ps1', '-Action', 'art']); r = JSON.parse((o.stdout || '').trim() || 'null'); } catch { }
       if (key !== artKey) return;
       const a = $('art');
-      if (r?.art) { a.style.backgroundImage = `url(data:image/png;base64,${r.art})`; a.classList.add('img'); }
-      else { a.style.backgroundImage = ''; a.classList.remove('img'); }
+      if (r?.art) {
+        const url = `url(data:image/png;base64,${r.art})`;
+        a.style.backgroundImage = url; a.classList.add('img');
+        $('bgart').style.backgroundImage = url; $('muW').classList.add('hasart');
+        tintFrom('data:image/png;base64,' + r.art);
+      } else {
+        a.style.backgroundImage = ''; a.classList.remove('img'); $('bgart').style.backgroundImage = ''; $('muW').classList.remove('hasart'); $('muW').style.removeProperty('--tint');
+      }
     }
+    // accent of the card = the most colourful part of the cover
+    function tintFrom(src) {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 24, 24);
+          const d = g.getImageData(0, 0, 24, 24).data; let best = null, bs = -1;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0, sc = sat * (mx / 255);
+            if (mx > 70 && sc > bs) { bs = sc; best = [r, gg, b]; }
+          }
+          if (best && bs > .18) { const k = 255 / Math.max(...best); $('muW').style.setProperty('--tint', `rgb(${best.map(v => Math.min(255, Math.round(v * Math.min(k, 1.35)))).join(',')})`); }
+          else $('muW').style.removeProperty('--tint');
+        } catch { }
+      };
+      img.src = src;
+    }
+    const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
     $('mPrev').onclick = () => providers.outputMap.media?.previous();
     $('mNext').onclick = () => providers.outputMap.media?.next();
     $('mPlay').onclick = () => providers.outputMap.media?.togglePlayPause();
@@ -330,11 +394,13 @@
       $('muW').hidden = !m || !(m.title || m.artist);
       if (m && (m.title || m.artist)) {
         $('mTitle').textContent = m.title || 'Без назви';
-        $('mArtist').textContent = [m.artist, m.albumTitle].filter(Boolean).join(' · ');
+        $('mArtist').textContent = [String(m.artist || '').replace(/ - Topic$/, ''), m.albumTitle].filter(Boolean).join(' · ');
         $('mPlay').textContent = G(m.isPlaying ? 0xF03E4 : 0xF040A);
-        $('eq').classList.toggle('off', !m.isPlaying);
+        $('eq').classList.toggle('off', !m.isPlaying); $('muW').classList.toggle('playing', !!m.isPlaying);
+        $('mSrc').textContent = m.isPlaying ? 'Зараз грає' : 'Пауза';
         const len = (m.endTime ?? 0) - (m.startTime ?? 0);
         $('mProg').style.width = len > 0 ? Math.min(100, (m.position / len) * 100) + '%' : '0';
+        $('mPos').textContent = len > 0 ? mmss(m.position) : ''; $('mLen').textContent = len > 0 ? mmss(len) : '';
         const key = (m.title || '') + '|' + (m.artist || '');
         if (key !== artKey) { artKey = key; loadArt(key); }
       }
@@ -374,6 +440,7 @@
 
     window.addEventListener('storage', e => {
       if (e.key === 'valo.prefs') vis();
+      if (e.key === 'valo.ev.desktop' && e.newValue) { try { lift(!!JSON.parse(e.newValue).on); } catch { } }
       if (/valo\.(weather|notes|reminders|ics|clocks|lang)/.test(e.key)) render();
     });
     window.addEventListener('resize', fit);

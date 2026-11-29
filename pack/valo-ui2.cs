@@ -85,6 +85,40 @@ public static class TrayGuard {
     }
 }
 
+// Desktop widgets (Zebar "desk", bottom-most) vanish behind the desktop on Win+D / «Показати робочий стіл»: the desktop window
+// (Progman / WorkerW) comes to the front. Zebar keeps the widget at the bottom itself, so tell it: {"type":"desktop","on":true|false}
+// -> dock relays it to localStorage valo.ev.desktop -> desk.html lifts itself while the desktop is in front.
+public static class DeskKeeper {
+    delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
+    [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr h; public uint msg; public IntPtr w, l; public uint time; public int x, y; }
+    static WinEventProc proc;
+    static bool up;
+    static string Cls(IntPtr h) { StringBuilder c = new StringBuilder(64); GetClassName(h, c, 64); return c.ToString(); }
+    public static void Start() {
+        Thread t = new Thread(delegate () {
+            proc = delegate (IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time) {
+                if (hwnd == IntPtr.Zero) return;
+                string c = Cls(hwnd);
+                bool desk = c == "WorkerW" || c == "Progman";
+                if (!desk) {
+                    // Zebar's own windows (bar, dock, the widgets) and the valo helper's pop-ups do not count as "an app came forward"
+                    if (c == "Tauri Window") return;
+                    StringBuilder ti = new StringBuilder(64); GetWindowText(hwnd, ti, 64); if (ti.ToString().StartsWith("valo")) return;
+                }
+                if (desk == up) return;
+                up = desk;
+                Emit.Line("{\"type\":\"desktop\",\"on\":" + (desk ? "true" : "false") + "}");
+            };
+            SetWinEventHook(3, 3, IntPtr.Zero, proc, 0, 0, 0);   // EVENT_SYSTEM_FOREGROUND, out of context
+            MSG m; while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { }
+        });
+        t.IsBackground = true; t.Start();
+    }
+}
 public static class Emit {
     public static void Line(string json) { try { Console.Out.WriteLine(json); Console.Out.Flush(); } catch { } }
     public static string Q(string s) {

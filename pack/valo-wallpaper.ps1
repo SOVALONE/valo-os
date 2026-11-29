@@ -1,7 +1,8 @@
 ﻿# valo.os: put the live wallpaper of a theme on the desktop through Lively Wallpaper (if it is installed).
 #   -Theme sakura|night|matcha|latte|graphite|sunset      -> {"ok":true} / {"ok":false,"error":..}
 #   -Library    -> copy every valo live wallpaper into Lively's library (they show up in Lively next to its own) -> {"ok":true,"added":N}
-param([string]$Theme = 'sakura', [switch]$Lock, [switch]$Library)   # -Lock: only set the Windows lock screen picture of the theme
+#   -Theme pulse|orbit|field -Colors '#top,#bottom,#dots'  -> colours of an audio-reactive dot wallpaper (saved for Lively + applied live)
+param([string]$Theme = 'sakura', [switch]$Lock, [switch]$Library, [string]$Colors)   # -Lock: only set the Windows lock screen picture of the theme
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 function Out-Json($o) { [Console]::Out.Write(($o | ConvertTo-Json -Compress)) }
@@ -33,6 +34,28 @@ if ($Library) {
     Out-Json @{ ok = $true; added = $n }; return
 }
 
+if ($Colors) {
+    if ($Theme -notmatch '^[a-z]+$') { Out-Json @{ ok = $false; error = 'bad theme' }; return }
+    $c = $Colors.Split(',') | ForEach-Object { $_.Trim() }
+    if ($c.Count -ne 3 -or ($c | Where-Object { $_ -notmatch '^#[0-9a-fA-F]{6}$' })) { Out-Json @{ ok = $false; error = 'bad colors' }; return }
+    $vals = @{ top = $c[0]; bottom = $c[1]; dots = $c[2] }
+    # Lively keeps each wallpaper's settings in SaveData\wpdata\<folder>\<screen>\LivelyProperties.json, first copied from the library folder
+    $files = @(Get-ChildItem (Join-Path $env:LOCALAPPDATA "Lively Wallpaper\Library\SaveData\wpdata\valo-$Theme") -Recurse -Filter LivelyProperties.json -EA SilentlyContinue) +
+             @(Get-Item (Join-Path $lib "valo-$Theme\LivelyProperties.json") -EA SilentlyContinue)
+    foreach ($fp in $files | Where-Object { $_ }) {
+        try {
+            $j = Get-Content $fp.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($k in $vals.Keys) { if ($j.$k) { $j.$k.value = $vals[$k] } }
+            [IO.File]::WriteAllText($fp.FullName, ($j | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false))
+        } catch { }
+    }
+    # live, when this wallpaper is the one on the desktop
+    $layout = Join-Path $env:LOCALAPPDATA 'Lively Wallpaper\WallpaperLayout.json'
+    $cur = (Test-Path $layout) -and ((Get-Content $layout -Raw) -match "valo-$Theme")
+    $exe = "$env:ProgramFiles\Lively Wallpaper\Lively.exe"
+    if ($cur -and (Test-Path $exe)) { foreach ($k in 'top', 'bottom', 'dots') { & $exe setprop --property "$k=$($vals[$k])" | Out-Null } }
+    Out-Json @{ ok = $true; live = [bool]$cur; saved = @($files | Where-Object { $_ }).Count }; return
+}
 if ($Theme -notmatch '^[a-z]+$') { Out-Json @{ ok = $false; error = 'bad theme' }; return }
 $wp = Join-Path $env:LOCALAPPDATA "valo\wallpapers\valo-$Theme"
 if (-not (Test-Path "$wp\LivelyInfo.json")) { Out-Json @{ ok = $false; error = "Шпалери $Theme не знайдено" }; return }
