@@ -178,6 +178,15 @@ Enter — скопіювати|Enter — copy|Enter — copiază
 Орбіта|Orbit|Orbită
 Поле|Field|Câmp
 Точки реагують на музику й системні звуки.|The dots react to music and system sounds.|Punctele reacționează la muzică și sunetele sistemului.
+Головна|Home|Acasă
+Швидке меню|Quick menu|Meniu rapid
+Меню|Menu|Meniu
+Ігри від нас і друзів — завантажуються одним натиском|Games by us and friends — one press to download|Jocuri de la noi și prieteni — se descarcă dintr-o apăsare
+Звук, бібліотека і живлення|Sound, library and power|Sunet, bibliotecă și alimentare
+Звуки інтерфейсу|Interface sounds|Sunete interfață
+Музика: пауза / грати|Music: pause / play|Muzică: pauză / redare
+Наступна пісня|Next song|Melodia următoare
+Закрити меню|Close menu|Închide meniul
 Значки на робочому столі|Desktop icons|Pictograme pe desktop
 ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)|app shortcuts and files over the wallpaper (off — a clean desktop)|scurtături și fișiere peste imaginea de fundal (oprit — desktop curat)
 Files — провідник за замовчуванням|Files — default file manager|Files — managerul de fișiere implicit

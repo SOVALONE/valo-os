@@ -1,6 +1,6 @@
 ﻿# valo.os console (fullscreen game mode for the TV / a gamepad): the game library.
 #   -List          -> {"games":[{key,name,src,cover,last}]}   Steam, Epic, GOG and installed «Ігри valo»; covers are small cached JPEGs (data URIs)
-#   -Hero <key>    -> {"img":data-uri|null}                    the wide background picture of a game (Steam), cached
+#   -Hero <key>    -> {"img":data-uri|null,"logo":png data-uri|null}   the wide background picture and the logo of a game (Steam)
 #   -Launch <key>  -> {"ok":true|false}
 param([switch]$List, [string]$Hero, [string]$Launch)
 $ErrorActionPreference = 'SilentlyContinue'
@@ -104,7 +104,13 @@ if ($List) { Out-Json @{ games = @(Games -Covers) } }
 elseif ($Hero) {
     $img = $null
     if ($Hero -match '^steam:(\d+)$') { $root = Steam-Root; $img = Thumb (Steam-Art $root $Matches[1] 'library_hero.jpg', 'header.jpg') "hero-$($Matches[1])" 1600 0 78 }
-    Out-Json @{ img = $img }
+    # the game's logo (transparent PNG) for the console's title, when Steam has one
+    $logo = $null
+    if ($Hero -match '^steam:(\d+)$') {
+        $lp = Steam-Art $root $Matches[1] 'logo.png'
+        if ($lp -and (Test-Path $lp) -and (Get-Item $lp).Length -lt 600KB) { $logo = 'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($lp)) }
+    }
+    Out-Json @{ img = $img; logo = $logo }
 }
 elseif ($Launch) {
     $ok = $true

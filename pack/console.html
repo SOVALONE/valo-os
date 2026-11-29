@@ -3,151 +3,286 @@
 <head>
 <meta charset="utf-8" />
 <style>
-  :root { --solid: #1e1a1f; --accent: #f2a7bb; --accent2: #e07a96; --text: #f5e6ea; --muted: #9c8a93; --chip: #2a2329; --hi: #3a2f37; --ink: #1e1a1f; }
+  :root { --solid: #1e1a1f; --accent: #f2a7bb; --accent2: #e07a96; --text: #f5e6ea; --muted: #9c8a93; --chip: #2a2329; --hi: #3a2f37; --ink: #1e1a1f;
+          --g: var(--accent);   /* the colour of the selected game (from its cover) */
+          --glass: rgba(255,255,255,.075); --glass2: rgba(255,255,255,.14); --rim: rgba(255,255,255,.16); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--solid); color: var(--text);
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07070a; color: #f4f4f7;
     font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; user-select: none; }
   body.pad { cursor: none; }
-  #bg, #bg2 { position: fixed; inset: 0; background-size: cover; background-position: center 30%; transition: opacity .7s; }
-  #bg2 { opacity: 0; }
-  #shade { position: fixed; inset: 0;
-    background: linear-gradient(90deg, var(--solid) 0%, color-mix(in srgb, var(--solid) 80%, transparent) 38%, color-mix(in srgb, var(--solid) 30%, transparent) 70%, transparent 100%),
-                linear-gradient(0deg, var(--solid) 8%, color-mix(in srgb, var(--solid) 70%, transparent) 42%, transparent 75%); }
-  #glow { position: fixed; inset: -20%; background: radial-gradient(40% 50% at 78% 18%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-                                                   radial-gradient(35% 40% at 12% 90%, color-mix(in srgb, var(--accent2) 18%, transparent), transparent 70%); pointer-events: none; }
-  #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 4.2vh 5vw 3.4vh; opacity: 0; transform: scale(1.02); transition: opacity .35s, transform .35s; }
+  .nf { font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; font-style: normal; font-weight: 400; }
+
+  /* ---------- backdrop: game art (slow drift), tint of the game, aurora, particles, grain */
+  #bg, #bg2 { position: fixed; inset: -4%; background-size: cover; background-position: center 30%; opacity: 0; transition: opacity 1s ease;
+              animation: drift 38s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); } }
+  #tint { position: fixed; inset: 0; transition: background 1s ease;
+    background: radial-gradient(80% 70% at 85% 10%, color-mix(in srgb, var(--g) 26%, transparent), transparent 60%),
+                linear-gradient(90deg, rgba(7,7,10,.96) 0%, rgba(7,7,10,.78) 34%, rgba(7,7,10,.25) 68%, rgba(7,7,10,.1) 100%),
+                linear-gradient(0deg, rgba(7,7,10,.98) 6%, rgba(7,7,10,.55) 40%, transparent 72%); }
+  #aurora { position: fixed; inset: -30%; pointer-events: none; opacity: .55; filter: blur(60px); mix-blend-mode: screen;
+    background: radial-gradient(30% 30% at 20% 80%, color-mix(in srgb, var(--g) 35%, transparent), transparent 70%),
+                radial-gradient(25% 25% at 75% 25%, color-mix(in srgb, var(--accent2) 22%, transparent), transparent 70%);
+    animation: aur 26s ease-in-out infinite alternate; }
+  @keyframes aur { from { transform: translate3d(-3%, 2%, 0) rotate(0deg); } to { transform: translate3d(4%, -3%, 0) rotate(8deg); } }
+  #fx { position: fixed; inset: 0; pointer-events: none; }
+  #grain { position: fixed; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* ---------- boot: the valo mark assembles, a light sweep, then the UI rises */
+  #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #07070a; z-index: 50; pointer-events: none; transition: opacity .5s ease .1s; }
+  #boot.off { opacity: 0; }
+  #boot svg { width: 13vh; height: 13vh; overflow: visible; filter: drop-shadow(0 0 3vh color-mix(in srgb, var(--accent) 60%, transparent)); }
+  #boot .bl { transform-origin: 0 0; animation: blade .7s cubic-bezier(.2,.9,.2,1) both; }
+  #boot .bl:nth-child(2) { animation-delay: .08s; } #boot .bl:nth-child(3) { animation-delay: .16s; }
+  @keyframes blade { from { transform: rotate(-90deg) scale(.2); opacity: 0; } }
+  #boot .core { animation: core .5s ease .35s both; transform-origin: 0 0; }
+  @keyframes core { from { transform: scale(0); opacity: 0; } }
+  #boot .ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; animation: ring 1s ease .45s both; transform-origin: 0 0; }
+  @keyframes ring { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+  #boot b { position: absolute; top: calc(50% + 10vh); font-size: 2.2vh; font-weight: 300; letter-spacing: 1.2vh; text-transform: uppercase; opacity: 0; animation: word .6s ease .5s both; }
+  @keyframes word { from { opacity: 0; letter-spacing: 2.4vh; } to { opacity: .8; } }
+
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 3.6vh 4.4vw 3.2vh; opacity: 0; transform: translateY(2vh) scale(.985); transition: opacity .45s ease, transform .55s cubic-bezier(.2,.9,.2,1); }
   #app.show { opacity: 1; transform: none; }
 
-  /* top: mark, tabs, clock */
-  header { display: flex; align-items: center; gap: 3vw; }
-  .mark { display: flex; align-items: center; gap: .8vw; font-weight: 600; font-size: 2.6vh; letter-spacing: .5px; }
-  .mark svg { width: 3.6vh; height: 3.6vh; }
-  .mark small { font-weight: 300; color: var(--muted); letter-spacing: 3px; font-size: 1.6vh; text-transform: uppercase; }
-  nav { display: flex; align-items: center; gap: .6vw; }
-  nav .k { font-size: 1.4vh; color: var(--muted); border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent); border-radius: 6px; padding: .2vh .5vw; }
-  nav button { all: unset; cursor: pointer; font-size: 2.1vh; padding: .9vh 1.4vw; border-radius: 99px; color: var(--muted); transition: background .2s, color .2s; }
-  nav button.on { background: var(--text); color: var(--solid); font-weight: 600; }
+  /* ---------- top bar */
+  header { display: flex; align-items: center; gap: 2vw; position: relative; z-index: 3; }
+  .mark { display: flex; align-items: center; gap: .9vw; }
+  .mark svg { width: 3.8vh; height: 3.8vh; filter: drop-shadow(0 0 1.2vh color-mix(in srgb, var(--accent) 55%, transparent)); }
+  .mark b { font-size: 2.5vh; font-weight: 650; letter-spacing: .3px; }
+  .mark small { display: block; font-size: 1.2vh; letter-spacing: .5vh; text-transform: uppercase; color: rgba(255,255,255,.5); font-weight: 500; }
+  .glass { background: var(--glass); border: 1px solid var(--rim); border-top-color: rgba(255,255,255,.26);
+           backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1vh 3vh -1vh rgba(0,0,0,.5); }
+  nav { position: relative; display: flex; align-items: center; gap: .2vw; padding: .5vh; border-radius: 99px; }
+  nav .k { font-size: 1.2vh; font-weight: 700; color: rgba(255,255,255,.55); padding: .4vh .6vw; }
+  nav button { all: unset; position: relative; z-index: 1; cursor: pointer; font-size: 1.9vh; font-weight: 600; padding: 1vh 1.5vw; border-radius: 99px; color: rgba(255,255,255,.62);
+               display: inline-flex; align-items: center; gap: .6vw; transition: color .25s; }
+  nav button .nf { font-size: 2.1vh; }
+  nav button.on { color: #0b0b0e; }
+  nav .pill { position: absolute; z-index: 0; top: .5vh; bottom: .5vh; border-radius: 99px; background: #fff; box-shadow: 0 .6vh 2vh -.4vh color-mix(in srgb, var(--g) 70%, transparent);
+              transition: left .35s cubic-bezier(.2,.9,.2,1), width .35s cubic-bezier(.2,.9,.2,1); }
   .grow { flex: 1; }
-  #xClose { all: unset; cursor: pointer; width: 4.4vh; height: 4.4vh; display: grid; place-items: center; border-radius: 50%; font-size: 2vh;
-    background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); transition: background .2s; }
-  #xClose:hover { background: #e5534b; color: #fff; }
-  #hints > span { cursor: pointer; }
-  #clock { font-size: 2.6vh; font-weight: 300; font-variant-numeric: tabular-nums; }
-  #padState { font-size: 1.5vh; color: var(--muted); display: flex; align-items: center; gap: .4vw; }
-  #padState i { width: .8vh; height: .8vh; border-radius: 50%; background: var(--muted); display: inline-block; }
-  #padState.on i { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .status { display: flex; align-items: center; gap: 1.4vw; padding: 1vh 1.4vw; border-radius: 99px; font-size: 1.7vh; }
+  .status span { display: inline-flex; align-items: center; gap: .45vw; color: rgba(255,255,255,.82); }
+  .status .nf { font-size: 2vh; }
+  #padIc.off { opacity: .35; }
+  #clock { font-variant-numeric: tabular-nums; font-weight: 600; }
+  #clock small { font-weight: 400; color: rgba(255,255,255,.5); margin-left: .5vw; }
+  #xClose { all: unset; cursor: pointer; width: 4.6vh; height: 4.6vh; display: grid; place-items: center; border-radius: 50%; font-size: 1.9vh; transition: background .2s, transform .2s; }
+  #xClose:hover { background: #e5534b; transform: rotate(90deg); }
 
-  section { flex: 1; min-height: 0; display: none; flex-direction: column; }
-  section.on { display: flex; }
+  section { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; z-index: 2; }
+  section.on { display: flex; animation: secIn .45s cubic-bezier(.2,.9,.2,1) both; }
+  @keyframes secIn { from { opacity: 0; transform: translateY(1.6vh); } }
 
-  /* library */
-  .hero { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 3.5vh; max-width: 52vw; }
-  .hero .src { font-size: 1.6vh; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 1vh; }
-  .hero h1 { margin: 0; font-size: 7vh; font-weight: 700; line-height: 1.02; letter-spacing: -1px; text-shadow: 0 4px 40px rgba(0,0,0,.35); }
-  .hero .meta { margin-top: 1.4vh; font-size: 1.9vh; color: var(--muted); }
-  .hero .play { margin-top: 2.6vh; display: flex; gap: 1vw; }
-  .btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .7vw; padding: 1.3vh 2vw; border-radius: 99px; font-size: 2vh; font-weight: 600;
-    background: var(--accent); color: var(--ink); }
-  .btn.alt { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); font-weight: 500; }
-  .shelf { display: flex; gap: 1.3vw; overflow: hidden; padding: 3.8vh 1.6vw 3.2vh; margin: -1.6vh -1vw 0; scroll-behavior: smooth; }
-  .tile { flex: 0 0 auto; width: 13.2vh; aspect-ratio: 2 / 3; border-radius: 1.2vh; background: var(--chip) center / cover no-repeat; position: relative; cursor: pointer;
-    transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, opacity .22s; box-shadow: 0 8px 24px rgba(0,0,0,.3); opacity: .72; }
-  .tile.sel { transform: scale(1.16) translateY(-.8vh); opacity: 1; box-shadow: 0 0 0 .35vh var(--accent), 0 18px 40px rgba(0,0,0,.45); z-index: 2; }
-  .tile.first { margin-left: 1.2vh; }
-  .tile .nm { position: absolute; inset: auto .8vh 1vh; font-size: 1.5vh; font-weight: 600; line-height: 1.15; }
-  .tile.nocover { background: linear-gradient(160deg, var(--hi), var(--chip)); display: flex; }
-  .tile.nocover .nm { inset: auto 1vh 1.2vh; font-size: 1.9vh; }
-  .tile .badge { position: absolute; top: .8vh; left: .8vh; font-size: 1.1vh; padding: .2vh .5vw; border-radius: 99px; background: rgba(0,0,0,.45); color: #fff; letter-spacing: 1px; }
-  .empty { margin: auto; text-align: center; color: var(--muted); font-size: 2.2vh; line-height: 1.6; }
+  /* ---------- home: hero + shelf */
+  .hero { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 3vh; max-width: 50vw; }
+  .hero .tags { display: flex; gap: .6vw; margin-bottom: 1.6vh; }
+  .tag { font-size: 1.35vh; font-weight: 700; letter-spacing: .25vh; text-transform: uppercase; padding: .55vh .9vw; border-radius: 99px; background: var(--glass2); border: 1px solid var(--rim); }
+  .tag.g { background: color-mix(in srgb, var(--g) 28%, transparent); border-color: color-mix(in srgb, var(--g) 55%, transparent); }
+  #hLogo { max-width: 34vw; max-height: 17vh; object-fit: contain; object-position: left bottom; display: block;
+            filter: drop-shadow(0 0 .15vh rgba(255,255,255,.55)) drop-shadow(0 0 1.6vh rgba(255,255,255,.18)) drop-shadow(0 .8vh 3vh rgba(0,0,0,.6)); }
+  #hLogo[hidden], .hero h1[hidden] { display: none; }
+  .hero h1 { margin: 0; font-size: 7.4vh; font-weight: 750; line-height: 1; letter-spacing: -.15vh; text-shadow: 0 .6vh 4vh rgba(0,0,0,.5); }
+  .swap { animation: swap .45s cubic-bezier(.2,.9,.2,1) both; }
+  @keyframes swap { from { opacity: 0; transform: translateX(-1.2vw); filter: blur(6px); } }
+  .hero .meta { margin-top: 1.8vh; font-size: 1.9vh; color: rgba(255,255,255,.7); display: flex; gap: 1.2vw; align-items: center; }
+  .hero .meta .nf { color: var(--g); }
+  .hero .play { margin-top: 3vh; display: flex; gap: 1vw; }
+  .btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .8vw; padding: 1.5vh 2.4vw; border-radius: 99px; font-size: 2vh; font-weight: 700;
+         background: #fff; color: #0b0b0e; box-shadow: 0 1vh 3vh -1vh color-mix(in srgb, var(--g) 80%, transparent); transition: transform .2s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.alt { background: var(--glass2); color: #fff; font-weight: 600; box-shadow: none; border: 1px solid var(--rim); backdrop-filter: blur(20px); }
+  .shelfHead { position: relative; z-index: 3; display: flex; align-items: baseline; gap: 1vw; font-size: 1.45vh; letter-spacing: .3vh; text-transform: uppercase; color: rgba(255,255,255,.55); font-weight: 700; margin-bottom: 1.8vh; }
+  .shelfHead b { color: #fff; letter-spacing: 0; text-transform: none; font-size: 1.6vh; font-weight: 600; opacity: .6; }
+  .shelf { display: flex; gap: 1.2vw; overflow: hidden; padding: 4vh 4vw 4.4vh; margin: -1vh -4vw 0; scroll-behavior: smooth; }
+  .tile { flex: 0 0 auto; width: 14vh; aspect-ratio: 2 / 3; border-radius: 1.4vh; background: var(--chip) center / cover no-repeat; position: relative; cursor: pointer;
+          transition: transform .35s cubic-bezier(.2,.9,.2,1), box-shadow .35s, filter .35s, opacity .35s; box-shadow: 0 1vh 2.6vh rgba(0,0,0,.45);
+          filter: saturate(.75) brightness(.72); }
+  .tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+                 background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.28) 45%, transparent 60%) -200% 0 / 250% 100% no-repeat;
+                 box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .tile.sel { transform: scale(1.2) translateY(-1vh); filter: none; z-index: 2;
+              box-shadow: 0 0 0 .35vh #fff, 0 0 3.4vh color-mix(in srgb, var(--g) 65%, transparent), 0 2vh 3.4vh rgba(0,0,0,.5); }
+  .tile.sel::after { animation: shine 1.1s ease .1s both; }
+  @keyframes shine { to { background-position: 200% 0; } }
+  .tile.first { margin-left: 0; }
+  .tile .nm { position: absolute; inset: auto .9vh 1vh; font-size: 1.5vh; font-weight: 650; line-height: 1.15; }
+  .tile.nocover { background: linear-gradient(160deg, color-mix(in srgb, var(--g) 30%, #222), #141418); display: flex; }
+  .tile.nocover .nm { inset: auto 1.1vh 1.3vh; font-size: 1.9vh; }
+  .tile .badge { position: absolute; top: .8vh; left: .8vh; font-size: 1.05vh; padding: .25vh .5vw; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; letter-spacing: .1vh; }
+  .empty { margin: auto; text-align: center; color: rgba(255,255,255,.6); font-size: 2.2vh; line-height: 1.6; }
 
-  /* lists (valo games, system) */
-  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(36vh, 1fr)); gap: 1.6vh; padding: 4vh .4vw; align-content: start; overflow: hidden; }
-  .card { padding: 2.2vh 1.6vw; border-radius: 1.6vh; background: color-mix(in srgb, var(--chip) 85%, transparent); cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s; min-height: 14vh; display: flex; flex-direction: column; gap: .8vh; }
-  .card b { font-size: 2.4vh; }
-  .card small { color: var(--muted); font-size: 1.6vh; line-height: 1.4; }
-  .card .act { margin-top: auto; font-size: 1.6vh; color: var(--accent); font-weight: 600; }
-  .card.sel { background: var(--hi); transform: scale(1.03); box-shadow: 0 0 0 .3vh var(--accent); }
-  .card .ic { font-size: 3.4vh; line-height: 1; }
-  .card .bar { height: .7vh; border-radius: 99px; background: color-mix(in srgb, var(--text) 15%, transparent); overflow: hidden; margin-top: .6vh; }
-  .card .bar i { display: block; height: 100%; background: var(--accent); }
+  /* ---------- lists (valo games, system) */
+  .ttl { font-size: 4.2vh; font-weight: 750; margin: 4vh 0 .4vh; letter-spacing: -.1vh; }
+  .sub { font-size: 1.8vh; color: rgba(255,255,255,.6); margin-bottom: 1vh; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(34vh, 1fr)); gap: 1.8vh; padding: 3vh 2vw; margin: 0 -2vw; align-content: start; overflow: hidden; }
+  .card { position: relative; overflow: hidden; padding: 2.4vh 1.6vw; border-radius: 2vh; cursor: pointer; min-height: 15vh; display: flex; flex-direction: column; gap: .8vh;
+          transition: transform .3s cubic-bezier(.2,.9,.2,1), box-shadow .3s, background .3s; }
+  .card b { font-size: 2.3vh; font-weight: 700; }
+  .card small { color: rgba(255,255,255,.6); font-size: 1.6vh; line-height: 1.4; }
+  .card .act { margin-top: auto; font-size: 1.55vh; color: var(--g); font-weight: 700; letter-spacing: .1vh; }
+  .card .ic { font-size: 3.6vh; line-height: 1; color: var(--g); }
+  .card.sel { background: var(--glass2); transform: translateY(-.6vh) scale(1.025); box-shadow: 0 0 0 .3vh #fff, 0 0 3.4vh color-mix(in srgb, var(--g) 55%, transparent), 0 2vh 4vh -1vh rgba(0,0,0,.6); }
+  .card.danger .ic { color: #ff7a7a; }
+  .card .bar { height: .8vh; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; margin-top: .6vh; }
+  .card .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--g)); border-radius: 99px; transition: width .2s; }
 
-  footer { display: flex; gap: 2.4vw; font-size: 1.7vh; color: var(--muted); align-items: center; }
-  footer span { display: inline-flex; align-items: center; gap: .5vw; }
-  .g { display: inline-grid; place-items: center; width: 2.6vh; height: 2.6vh; border-radius: 50%; font-size: 1.4vh; font-weight: 700; color: var(--solid); background: var(--text); }
-  .g.a { background: #7ad17a; } .g.b { background: #f07a7a; } .g.x { background: #7aa8f0; } .g.y { background: #f0cf6a; }
-  .g.w { border-radius: 6px; width: auto; padding: 0 .5vw; }
+  /* ---------- footer hints */
+  footer { display: flex; justify-content: flex-end; position: relative; z-index: 3; }
+  #hints { display: flex; gap: 1.8vw; font-size: 1.6vh; color: rgba(255,255,255,.75); align-items: center; padding: .9vh 1.4vw; border-radius: 99px; }
+  #hints > span { display: inline-flex; align-items: center; gap: .5vw; cursor: pointer; }
+  .gk { display: inline-grid; place-items: center; min-width: 2.6vh; height: 2.6vh; padding: 0 .35vw; border-radius: 99px; font-size: 1.3vh; font-weight: 800; color: #0b0b0e; background: #fff; }
+  .gk.a { background: #74d68a; } .gk.b { background: #f37b7b; } .gk.x { background: #7cb0f5; } .gk.y { background: #f3d36a; }
+  .gk.w { border-radius: .7vh; background: rgba(255,255,255,.85); }
 
-  #toast { position: fixed; left: 50%; bottom: 10vh; transform: translate(-50%, 2vh); background: var(--text); color: var(--solid); padding: 1.4vh 2vw; border-radius: 99px;
-    font-size: 2vh; font-weight: 600; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+  /* ---------- quick menu (X / Menu): glass panel on the right */
+  #quick { position: fixed; top: 2.4vh; right: 1.6vw; bottom: 2.4vh; width: 30vw; min-width: 46vh; border-radius: 2.6vh; padding: 3vh 1.8vw; z-index: 20;
+           display: flex; flex-direction: column; gap: 1.4vh; transform: translateX(110%); transition: transform .45s cubic-bezier(.2,.9,.2,1);
+           background: rgba(18,18,24,.62); }
+  #quick.on { transform: none; }
+  #quickDim { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 19; }
+  #quickDim.on { opacity: 1; }
+  #quick h2 { margin: 0 0 .6vh; font-size: 2.8vh; font-weight: 750; display: flex; align-items: center; gap: .8vw; }
+  .qi { display: flex; align-items: center; gap: 1.2vw; padding: 1.6vh 1.2vw; border-radius: 1.6vh; transition: background .2s, box-shadow .2s; cursor: pointer; }
+  .qi .nf { font-size: 2.6vh; width: 3vh; text-align: center; color: var(--g); }
+  .qi b { font-size: 1.9vh; font-weight: 650; display: block; }
+  .qi small { font-size: 1.45vh; color: rgba(255,255,255,.55); }
+  .qi .r { margin-left: auto; font-size: 1.7vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .qi.sel { background: var(--glass2); box-shadow: 0 0 0 .25vh #fff; }
+  .qi .vbar { flex: 1; height: .9vh; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .qi .vbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--g)); }
+  .np { display: flex; gap: 1.2vw; align-items: center; padding: 1.6vh 1.2vw; border-radius: 1.8vh; background: rgba(255,255,255,.06); position: relative; overflow: hidden; }
+  .np .art { width: 8vh; height: 8vh; border-radius: 1.2vh; background: rgba(255,255,255,.1) center/cover; flex: none; display: grid; place-items: center; font-size: 3vh; color: var(--g); }
+  .np .art.img { font-size: 0; }
+  .np .t { min-width: 0; flex: 1; }
+  .np .t b { display: block; font-size: 1.9vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np .t small { display: block; font-size: 1.5vh; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qsep { height: 1px; background: rgba(255,255,255,.1); margin: .6vh 0; }
+
+  /* ---------- overlays */
+  #toast { position: fixed; left: 50%; bottom: 11vh; transform: translate(-50%, 2vh); padding: 1.4vh 2vw; border-radius: 99px; z-index: 30;
+           font-size: 1.9vh; font-weight: 650; opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.2,1); pointer-events: none; background: rgba(20,20,26,.7); }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
-  #launch { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--solid) 88%, transparent); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #launch { position: fixed; inset: 0; display: grid; place-items: center; z-index: 40; opacity: 0; pointer-events: none; transition: opacity .35s;
+            background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--g) 22%, rgba(7,7,10,.9)), rgba(7,7,10,.96)); backdrop-filter: blur(20px); }
   #launch.on { opacity: 1; }
-  #launch div { text-align: center; }
-  #launch b { display: block; font-size: 5vh; margin-top: 2vh; }
-  #launch small { color: var(--muted); font-size: 2vh; }
-  .spin { width: 6vh; height: 6vh; border-radius: 50%; border: .5vh solid color-mix(in srgb, var(--accent) 25%, transparent); border-top-color: var(--accent); margin: 0 auto; animation: sp 0.9s linear infinite; }
+  #launch .lc { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  #lCover { width: 22vh; aspect-ratio: 2/3; border-radius: 2vh; background: #222 center/cover; box-shadow: 0 0 0 .35vh #fff, 0 0 8vh color-mix(in srgb, var(--g) 70%, transparent), 0 4vh 8vh rgba(0,0,0,.6);
+            transform: scale(.7); transition: transform .6s cubic-bezier(.2,.9,.2,1); }
+  #launch.on #lCover { transform: none; }
+  #launch b { display: block; font-size: 4.2vh; margin-top: 3.4vh; font-weight: 750; }
+  #launch small { color: rgba(255,255,255,.6); font-size: 1.9vh; margin-top: 1.2vh; display: flex; align-items: center; gap: .8vw; }
+  .spin { width: 2.2vh; height: 2.2vh; border-radius: 50%; border: .35vh solid rgba(255,255,255,.2); border-top-color: #fff; animation: sp .8s linear infinite; }
   @keyframes sp { to { transform: rotate(360deg); } }
-  #confirm { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.55); }
+  #confirm { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(8px); z-index: 45; }
   #confirm.on { display: grid; }
-  #confirm div { background: var(--chip); border-radius: 2vh; padding: 4vh 3vw; text-align: center; min-width: 40vh; }
+  #confirm .box { border-radius: 2.6vh; padding: 4.4vh 3vw; text-align: center; min-width: 44vh; background: rgba(24,24,30,.75); animation: pop .3s cubic-bezier(.2,.9,.2,1) both; }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
   #confirm b { display: block; font-size: 3vh; margin-bottom: 1vh; }
-  #confirm small { color: var(--muted); font-size: 1.8vh; }
-  #confirm p { margin: 3vh 0 0; display: flex; gap: 1vw; justify-content: center; }
+  #confirm small { color: rgba(255,255,255,.6); font-size: 1.8vh; }
+  #confirm p { margin: 3.4vh 0 0; display: flex; gap: 1vw; justify-content: center; }
 </style>
 </head>
 <body>
-  <div id="bg"></div><div id="bg2"></div><div id="shade"></div><div id="glow"></div>
+  <div id="bg"></div><div id="bg2"></div><div id="tint"></div><div id="aurora"></div><canvas id="fx"></canvas><div id="grain"></div>
+
+  <div id="boot">
+    <svg viewBox="-140 -150 280 280"><g fill="var(--accent)">
+      <path class="bl" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z"/>
+      <path class="bl" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z" transform="rotate(120)"/>
+      <path class="bl" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z" transform="rotate(240)"/>
+      <g class="core"><circle cx="0" cy="12" r="12.5"/><circle cx="10.4" cy="-6" r="12.5"/><circle cx="-10.4" cy="-6" r="12.5"/></g></g>
+      <circle class="ring" r="60"/></svg>
+    <b>valo</b>
+  </div>
+
   <div id="app">
     <header>
       <div class="mark">
         <svg viewBox="-130 -140 260 260"><g fill="var(--accent)"><path id="pt" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z"/><use href="#pt" transform="rotate(120)"/><use href="#pt" transform="rotate(240)"/><circle cx="0" cy="12" r="12.5"/><circle cx="10.4" cy="-6" r="12.5"/><circle cx="-10.4" cy="-6" r="12.5"/></g></svg>
-        valo <small>консоль</small>
+        <div><b>valo</b><small>консоль</small></div>
       </div>
-      <nav><span class="k">LB</span><button data-tab="lib" class="on">Бібліотека</button><button data-tab="vg">Ігри valo</button><button data-tab="sys">Система</button><span class="k">RB</span></nav>
+      <nav class="glass"><span class="k">LB</span><i class="pill" id="pill"></i>
+        <button data-tab="lib" class="on"><i class="nf">&#xF02DC;</i>Головна</button>
+        <button data-tab="vg"><i class="nf">&#xF0297;</i>Ігри valo</button>
+        <button data-tab="sys"><i class="nf">&#xF0493;</i>Система</button>
+        <span class="k">RB</span></nav>
       <div class="grow"></div>
-      <div id="padState"><i></i><span>геймпад не підключено</span></div>
-      <div id="clock"></div>
-      <button id="xClose" title="Закрити консоль (Esc, B або Win+Shift+G)">✕</button>
+      <div class="status glass">
+        <span id="padIc" class="off" title=""><i class="nf">&#xF0297;</i></span>
+        <span><i class="nf">&#xF057E;</i><b id="volT">–</b></span>
+        <span id="clock"></span>
+      </div>
+      <button id="xClose" class="glass" title="Закрити консоль (Esc, B або Win+Shift+G)">✕</button>
     </header>
 
     <section id="lib" class="on">
-      <div class="hero">
-        <div class="src" id="hSrc"></div>
+      <div class="hero" id="hero">
+        <div class="tags"><span class="tag g" id="hSrc"></span><span class="tag" id="hHid" hidden>сховано</span></div>
+        <img id="hLogo" alt="" hidden />
         <h1 id="hName"></h1>
         <div class="meta" id="hMeta"></div>
-        <div class="play"><span class="btn" id="hPlay"><span class="g a">A</span>Грати</span></div>
+        <div class="play"><span class="btn" id="hPlay"><span class="gk a">A</span>Грати</span><span class="btn alt" id="hMore"><span class="gk x">X</span>Швидке меню</span></div>
       </div>
+      <div class="shelfHead">Нещодавні <b id="hCount"></b></div>
       <div class="shelf" id="shelf"></div>
     </section>
-    <section id="vg"><div class="list" id="vgList"></div></section>
-    <section id="sys"><div class="list" id="sysList"></div></section>
+    <section id="vg"><div class="ttl">Ігри valo</div><div class="sub">Ігри від нас і друзів — завантажуються одним натиском</div><div class="list" id="vgList"></div></section>
+    <section id="sys"><div class="ttl">Система</div><div class="sub">Звук, бібліотека і живлення</div><div class="list" id="sysList"></div></section>
 
-    <footer id="hints"></footer>
+    <footer><div id="hints" class="glass"></div></footer>
   </div>
-  <div id="launch"><div><div class="spin"></div><b id="lName"></b><small>запускаю…</small></div></div>
-  <div id="confirm"><div><b id="cT"></b><small id="cS"></small><p><span class="btn"><span class="g a">A</span>Так</span><span class="btn alt"><span class="g b">B</span>Ні</span></p></div></div>
-  <div id="toast"></div>
+
+  <div id="quickDim"></div>
+  <div id="quick" class="glass">
+    <h2><i class="nf" style="color:var(--g)">&#xF0297;</i>Швидке меню</h2>
+    <div class="np" id="qNp" hidden><div class="art nf" id="qArt">&#xF075A;</div><div class="t"><b id="qTitle"></b><small id="qArtist"></small></div></div>
+    <div id="qList"></div>
+  </div>
+
+  <div id="launch"><div class="lc"><div id="lCover"></div><b id="lName"></b><small><span class="spin"></span>запускаю…</small></div></div>
+  <div id="confirm"><div class="box glass"><b id="cT"></b><small id="cS"></small><p><span class="btn" id="cYes"><span class="gk a">A</span>Так</span><span class="btn alt" id="cNo"><span class="gk b">B</span>Ні</span></p></div></div>
+  <div id="toast" class="glass"></div>
 
   <script type="module">
     // valo.os console: a fullscreen game mode for a gamepad or the TV — the game library (Steam, Epic, GOG, «Ігри valo»),
-    // the valo games catalog and system actions. Opens with Win+Shift+G, the gamepad (View+Menu or the Xbox button) or the menu.
+    // the valo games catalog, system actions and a quick menu. Opens with Win+Shift+G, the gamepad (View+Menu or the Xbox button) or the menu.
     import * as zebar from './zebar.js';
     import './i18n.js';
     import { applyTheme } from './themes.js';
     applyTheme();
     const $ = id => document.getElementById(id);
+    const G = c => String.fromCodePoint(c);
     const widget = zebar.currentWidget();
     const win = widget.tauriWindow ?? widget.window?.tauri;
     const dir = widget.htmlPath.replace(/[\\/][^\\/]+$/, '');
     const PS = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden'];
     const ps = (file, ...a) => zebar.shellExec('powershell', [...PS, '-File', dir + '\\' + file, ...a])
       .then(r => { try { return JSON.parse((r?.stdout || '').trim()); } catch { return null; } }).catch(() => null);
-    const providers = zebar.createProviderGroup({ audio: { type: 'audio' } });
+    const providers = zebar.createProviderGroup({ audio: { type: 'audio' }, media: { type: 'media' } });
 
     let volEdit = false, visible = false, tab = 'lib', games = [], sel = 0, vg = null, vsel = 0, ssel = 0, confirmFn = null, session = false, launchedAt = 0;
+    let quick = false, qsel = 0;
     const TABS = ['lib', 'vg', 'sys'];
     const hidden = () => { try { return JSON.parse(localStorage.getItem('valo.console.hidden') || '[]'); } catch { return []; } };
     const recent = () => { try { return JSON.parse(localStorage.getItem('valo.console.recent') || '{}'); } catch { return {}; } };
+
+    // ---------- interface sounds (synthesised, quiet; Система → «Звуки інтерфейсу»)
+    let actx = null;
+    const soundsOn = () => localStorage.getItem('valo.console.sounds') !== '0';
+    function sfx(kind) {
+      if (!soundsOn() || !visible) return;
+      try {
+        actx = actx || new AudioContext();
+        const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+        const P = { move: [880, 1040, .035, .025], ok: [660, 1320, .09, .05], back: [520, 330, .08, .04], tab: [740, 990, .06, .035], open: [392, 784, .25, .05] }[kind] || [800, 800, .03, .02];
+        o.type = 'sine'; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(P[3], t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + P[2] + .06);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + P[2] + .08);
+      } catch { }
+    }
 
     function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
     function ago(sec) {
@@ -155,6 +290,31 @@
       const d = Math.floor((Date.now() / 1000 - sec) / 86400);
       return d <= 0 ? 'грали сьогодні' : d === 1 ? 'грали вчора' : d < 30 ? `грали ${d} дн. тому` : `грали ${Math.floor(d / 30)} міс. тому`;
     }
+
+    // ---------- colour of a game: the most vivid part of its cover
+    const tintCache = new Map();
+    function tintOf(src, key) {
+      if (tintCache.has(key)) return Promise.resolve(tintCache.get(key));
+      return new Promise(res => {
+        const img = new Image();
+        img.onload = () => {
+          let out = null;
+          try {
+            const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 24, 24);
+            const d = g.getImageData(0, 0, 24, 24).data; let bs = -1;
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sc = (mx ? (mx - mn) / mx : 0) * (mx / 255);
+              if (mx > 60 && sc > bs) { bs = sc; out = [r, gg, b]; }
+            }
+            if (out && bs > .2) { const k = Math.min(1.4, 235 / Math.max(...out)); out = `rgb(${out.map(v => Math.min(255, Math.round(v * k))).join(',')})`; } else out = null;
+          } catch { out = null; }
+          tintCache.set(key, out); res(out);
+        };
+        img.onerror = () => { tintCache.set(key, null); res(null); };
+        img.src = src;
+      });
+    }
+    function setTint(c) { document.documentElement.style.setProperty('--g', c || 'var(--accent)'); }
 
     // ---------- library
     function sorted() {
@@ -166,9 +326,11 @@
     function renderLib() {
       view = sorted();
       const sh = $('shelf'); sh.innerHTML = '';
+      $('hCount').textContent = view.length ? view.length + ' ' + (view.length === 1 ? 'гра' : view.length < 5 ? 'гри' : 'ігор') : '';
       if (!view.length) {
-        $('hSrc').textContent = ''; $('hName').textContent = games.length ? 'Усі ігри сховані' : 'Ігор не знайдено';
-        $('hMeta').textContent = 'Steam, Epic, GOG і «Ігри valo» з’являться тут самі'; $('hPlay').hidden = true; setBg(null); return;
+        $('hSrc').textContent = 'valo'; $('hLogo').hidden = true; $('hName').hidden = false;
+        $('hName').textContent = games.length ? 'Усі ігри сховані' : 'Ігор не знайдено';
+        $('hMeta').textContent = 'Steam, Epic, GOG і «Ігри valo» з’являться тут самі'; $('hPlay').hidden = true; setBg(null); setTint(null); return;
       }
       $('hPlay').hidden = false;
       sel = Math.min(sel, view.length - 1);
@@ -177,7 +339,7 @@
         if (g.cover) t.style.backgroundImage = `url("${g.cover}")`;
         else { const n = document.createElement('div'); n.className = 'nm'; n.textContent = g.name; t.append(n); }
         if (hidden().includes(g.key)) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'сховано'; t.append(b); }
-        t.onclick = () => { if (sel === i) play(); else { sel = i; focusLib(); } };
+        t.onclick = () => { if (sel === i) play(); else { sel = i; sfx('move'); focusLib(); } };
         sh.append(t);
       });
       focusLib(true);
@@ -188,22 +350,32 @@
       const a = $(bgFlip ? 'bg' : 'bg2'), b = $(bgFlip ? 'bg2' : 'bg');
       a.style.backgroundImage = url ? `url("${url}")` : 'none'; a.style.opacity = url ? 1 : 0; b.style.opacity = 0; bgFlip = !bgFlip;
     }
+    function swapIn(...els) { for (const e of els) { e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap'); } }
+    function setTitle(g, logo) {
+      if (logo) { $('hLogo').src = logo; $('hLogo').hidden = false; $('hName').hidden = true; $('hLogo').alt = g.name; }
+      else { $('hLogo').hidden = true; $('hName').hidden = false; $('hName').textContent = g.name; }
+    }
     function focusLib(nosmooth) {
       const g = view[sel]; if (!g) return;
       [...$('shelf').children].forEach((t, i) => t.classList.toggle('sel', i === sel));
       const t = $('shelf').children[sel];
-      if (t) { const sh = $('shelf'); const x = t.offsetLeft - sh.clientWidth * 0.08; sh.style.scrollBehavior = nosmooth ? 'auto' : 'smooth'; sh.scrollLeft = Math.max(0, x); }
-      $('hSrc').textContent = g.src; $('hName').textContent = g.name; $('hMeta').textContent = ago(g.last);
+      if (t) { const sh = $('shelf'); const x = t.offsetLeft - sh.clientWidth * 0.06 - innerWidth * 0.04 + innerHeight * 0.03; sh.style.scrollBehavior = nosmooth ? 'auto' : 'smooth'; sh.scrollLeft = Math.max(0, x); }
+      $('hSrc').textContent = g.src; $('hHid').hidden = !hidden().includes(g.key);
+      $('hMeta').innerHTML = ''; const m = document.createElement('span'); m.innerHTML = `<i class="nf">${G(0xF0150)}</i> `; m.append(ago(g.last)); $('hMeta').append(m);
       if (bgKey === g.key) return;
       bgKey = g.key;
       const k = g.key;
-      if (heroCache.has(k)) { setBg(heroCache.get(k) || g.cover); return; }
+      const cached = heroCache.get(k);
+      setTitle(g, cached?.logo || null);
+      swapIn($('hLogo'), $('hName'), $('hMeta'));
+      if (g.cover) tintOf(g.cover, k).then(c => { if (bgKey === k) setTint(c); }); else setTint(null);
+      if (cached) { setBg(cached.img || g.cover); return; }
       clearTimeout(focusLib.t);
       focusLib.t = setTimeout(async () => {
         const o = k.startsWith('steam:') ? await ps('valo-console.ps1', '-Hero', k) : null;
-        heroCache.set(k, o?.img || null);
-        if (bgKey === k) setBg(o?.img || g.cover);
-      }, 180);
+        heroCache.set(k, { img: o?.img || null, logo: o?.logo || null });
+        if (bgKey === k) { setBg(o?.img || g.cover); if (o?.logo) { setTitle(g, o.logo); swapIn($('hLogo')); } }
+      }, 160);
     }
     async function loadLib() {
       const o = await ps('valo-console.ps1', '-List');
@@ -212,20 +384,22 @@
     }
     async function play() {
       const g = view[sel]; if (!g) return;
-      $('lName').textContent = g.name; $('launch').classList.add('on');
+      sfx('ok');
+      $('lName').textContent = g.name; $('lCover').style.backgroundImage = g.cover ? `url("${g.cover}")` : 'none';
+      $('launch').classList.add('on');
       const r = recent(); r[g.key] = Math.floor(Date.now() / 1000); localStorage.setItem('valo.console.recent', JSON.stringify(r));
       const o = await ps('valo-console.ps1', '-Launch', g.key);
       if (!o?.ok) { $('launch').classList.remove('on'); toast('Не вдалося запустити'); return; }
       // the console steps aside while the game runs and comes back when the game closes
       session = true; launchedAt = Date.now();
-      setTimeout(() => { $('launch').classList.remove('on'); hide(true); }, 2500);
+      setTimeout(() => { $('launch').classList.remove('on'); hide(true); }, 2600);
     }
     function toggleHide() {
       const g = view[sel]; if (!g) return;
       const h = hidden(), on = h.includes(g.key);
       localStorage.setItem('valo.console.hidden', JSON.stringify(on ? h.filter(x => x !== g.key) : [...h, g.key]));
       toast(on ? `«${g.name}» знову в бібліотеці` : `«${g.name}» сховано (Система → показати сховані)`);
-      renderLib();
+      bgKey = ''; renderLib();
     }
 
     // ---------- «Ігри valo»
@@ -237,8 +411,9 @@
       vsel = Math.min(vsel, vg.games.length - 1);
       vg.games.forEach((g, i) => {
         const have = vg.installed.includes(g.id);
-        const c = document.createElement('div'); c.className = 'card' + (i === vsel ? ' sel' : '');
-        c.innerHTML = '<b></b><small class="by"></small><small class="d"></small><div class="act"></div>';
+        const c = document.createElement('div'); c.className = 'card glass' + (i === vsel ? ' sel' : '');
+        c.innerHTML = '<div class="ic nf"></div><b></b><small class="by"></small><small class="d"></small><div class="act"></div>';
+        c.querySelector('.ic').textContent = G(g.kind === 'link' ? 0xF059F : have ? 0xF040A : 0xF01DA);
         c.querySelector('b').textContent = g.name; c.querySelector('.by').textContent = g.by || '';
         c.querySelector('.d').textContent = g.desc || '';
         c.querySelector('.act').textContent = g.kind === 'link' ? 'A — відкрити сайт гри' : have ? 'A — грати' : 'A — завантажити';
@@ -248,6 +423,7 @@
     }
     async function vgAct() {
       const g = vg?.games?.[vsel]; if (!g) return;
+      sfx('ok');
       const have = vg.installed.includes(g.id);
       if (g.kind === 'link') { await ps('valo-games.ps1', '-Site', g.id); hide(); return; }
       if (have) { view = [{ key: 'valo:' + g.id, name: g.name }]; sel = 0; return play().then(() => renderLib()); }
@@ -258,23 +434,24 @@
 
     // ---------- system
     const SYS = [
-      { ic: '🔊', t: 'Гучність', s: '', vol: true },
-      { ic: '🖥', t: 'На робочий стіл', s: 'вийти з консолі', run: () => hide() },
-      { ic: '👁', t: 'Сховані ігри', s: '', run: () => { const v = localStorage.getItem('valo.console.showHidden') === '1'; localStorage.setItem('valo.console.showHidden', v ? '0' : '1'); renderSys(); renderLib(); }, lab: () => localStorage.getItem('valo.console.showHidden') === '1' ? 'показуються (A — сховати)' : 'не показуються (A — показати)' },
-      { ic: '⟳', t: 'Оновити бібліотеку', s: 'знайти нові ігри', run: () => { toast('Шукаю ігри…'); loadLib(); } },
-      { ic: '☾', t: 'Сон', s: '', confirm: 'Перевести ПК у сон?', run: () => zebar.shellExec('rundll32', ['powrprof.dll,SetSuspendState', '0,1,0']).catch(() => {}) },
-      { ic: '↻', t: 'Перезавантажити', s: '', confirm: 'Перезавантажити ПК?', run: () => zebar.shellExec('shutdown', ['/r', '/t', '0']).catch(() => {}) },
-      { ic: '⏻', t: 'Вимкнути', s: '', confirm: 'Вимкнути ПК?', run: () => zebar.shellExec('shutdown', ['/s', '/t', '0']).catch(() => {}) },
+      { ic: 0xF057E, t: 'Гучність', s: '', vol: true },
+      { ic: 0xF0379, t: 'На робочий стіл', s: 'вийти з консолі', run: () => hide() },
+      { ic: 0xF0208, t: 'Сховані ігри', s: '', run: () => { const v = localStorage.getItem('valo.console.showHidden') === '1'; localStorage.setItem('valo.console.showHidden', v ? '0' : '1'); renderSys(); bgKey = ''; renderLib(); }, lab: () => localStorage.getItem('valo.console.showHidden') === '1' ? 'показуються (A — сховати)' : 'не показуються (A — показати)' },
+      { ic: 0xF0450, t: 'Оновити бібліотеку', s: 'знайти нові ігри', run: () => { toast('Шукаю ігри…'); loadLib(); } },
+      { ic: 0xF075A, t: 'Звуки інтерфейсу', s: '', run: () => { localStorage.setItem('valo.console.sounds', soundsOn() ? '0' : '1'); renderSys(); sfx('ok'); }, lab: () => soundsOn() ? 'увімкнено (A — вимкнути)' : 'вимкнено (A — увімкнути)' },
+      { ic: 0xF04B2, t: 'Сон', s: '', confirm: 'Перевести ПК у сон?', run: () => zebar.shellExec('rundll32', ['powrprof.dll,SetSuspendState', '0,1,0']).catch(() => {}) },
+      { ic: 0xF0709, t: 'Перезавантажити', s: '', danger: true, confirm: 'Перезавантажити ПК?', run: () => zebar.shellExec('shutdown', ['/r', '/t', '0']).catch(() => {}) },
+      { ic: 0xF0425, t: 'Вимкнути', s: '', danger: true, confirm: 'Вимкнути ПК?', run: () => zebar.shellExec('shutdown', ['/s', '/t', '0']).catch(() => {}) },
     ];
     function vol() { return Math.round(providers.outputMap.audio?.defaultPlaybackDevice?.volume ?? 0); }
     function renderSys() {
       const box = $('sysList'); box.innerHTML = '';
       SYS.forEach((x, i) => {
-        const c = document.createElement('div'); c.className = 'card' + (i === ssel ? ' sel' : '');
-        c.innerHTML = '<div class="ic"></div><b></b><small></small>';
-        c.querySelector('.ic').textContent = x.ic; c.querySelector('b').textContent = x.t;
+        const c = document.createElement('div'); c.className = 'card glass' + (i === ssel ? ' sel' : '') + (x.danger ? ' danger' : '');
+        c.innerHTML = '<div class="ic nf"></div><b></b><small></small>';
+        c.querySelector('.ic').textContent = G(x.ic); c.querySelector('b').textContent = x.t;
         c.querySelector('small').textContent = x.vol ? vol() + '%' + (volEdit ? '  ·  ← → змінити, A — готово' : '  ·  A — змінити') : x.lab ? x.lab() : x.s;
-        if (x.vol && volEdit) c.style.boxShadow = '0 0 0 .5vh var(--accent2)';
+        if (x.vol && volEdit) c.style.boxShadow = '0 0 0 .4vh var(--g), 0 0 3vh var(--g)';
         if (x.vol) { const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = `<i style="width:${vol()}%"></i>`; c.append(b); }
         c.onclick = () => { ssel = i; sysAct(); };
         box.append(c);
@@ -282,67 +459,137 @@
     }
     function sysAct() {
       const x = SYS[ssel]; if (!x) return;
+      sfx('ok');
       if (x.vol) { volEdit = !volEdit; renderSys(); return; }
       if (x.confirm) { ask(x.t, x.confirm, x.run); return; }
       x.run();
     }
-    function setVol(d) { const v = Math.max(0, Math.min(100, vol() + d)); providers.outputMap.audio?.setVolume(v); setTimeout(renderSys, 80); }
+    function setVol(d) { const v = Math.max(0, Math.min(100, vol() + d)); providers.outputMap.audio?.setVolume(v); sfx('move'); setTimeout(() => { renderSys(); renderQuick(); status(); }, 80); }
     function ask(t, s, fn) { $('cT').textContent = t; $('cS').textContent = s; confirmFn = fn; $('confirm').classList.add('on'); }
+    $('cYes').onclick = () => act('a'); $('cNo').onclick = () => act('b');
 
-    // ---------- tabs, hints
+    // ---------- quick menu: now playing, volume, the most used actions
+    const QUICK = [
+      { ic: 0xF057E, t: 'Гучність', vol: true },
+      { ic: 0xF040A, t: 'Музика: пауза / грати', media: 'toggle', sub: () => (providers.outputMap.media?.session?.isPlaying ? 'грає' : 'на паузі') },
+      { ic: 0xF04AD, t: 'Наступна пісня', media: 'next' },
+      { ic: 0xF0379, t: 'На робочий стіл', run: () => { closeQuick(); hide(); } },
+      { ic: 0xF04B2, t: 'Сон', confirm: 'Перевести ПК у сон?', run: () => zebar.shellExec('rundll32', ['powrprof.dll,SetSuspendState', '0,1,0']).catch(() => {}) },
+      { ic: 0xF0425, t: 'Вимкнути', confirm: 'Вимкнути ПК?', run: () => zebar.shellExec('shutdown', ['/s', '/t', '0']).catch(() => {}) },
+    ];
+    let qArtKey = '';
+    function renderQuick() {
+      if (!quick) return;
+      const m = providers.outputMap.media?.session;
+      $('qNp').hidden = !(m && (m.title || m.artist));
+      if (m) {
+        $('qTitle').textContent = m.title || ''; $('qArtist').textContent = String(m.artist || '').replace(/ - Topic$/, '');
+        const key = (m.title || '') + '|' + (m.artist || '');
+        if (key !== qArtKey) { qArtKey = key; ps('valo-cc.ps1', '-Action', 'art').then(r => { if (qArtKey !== key) return; const a = $('qArt'); if (r?.art) { a.style.backgroundImage = `url(data:image/png;base64,${r.art})`; a.classList.add('img'); } else { a.style.backgroundImage = ''; a.classList.remove('img'); } }); }
+      }
+      const box = $('qList'); box.innerHTML = '';
+      QUICK.forEach((x, i) => {
+        if (i === 3) { const s = document.createElement('div'); s.className = 'qsep'; box.append(s); }
+        const r = document.createElement('div'); r.className = 'qi' + (i === qsel ? ' sel' : '');
+        r.innerHTML = '<i class="nf"></i><div><b></b><small></small></div>';
+        r.querySelector('.nf').textContent = G(x.media === 'toggle' && m?.isPlaying ? 0xF03E4 : x.ic); r.querySelector('b').textContent = x.t;
+        r.querySelector('small').textContent = x.vol ? (volEdit && quick ? '← → змінити' : '← → або A') : x.sub ? x.sub() : '';
+        if (x.vol) { const b = document.createElement('div'); b.className = 'vbar'; b.innerHTML = `<i style="width:${vol()}%"></i>`; r.append(b); const v = document.createElement('span'); v.className = 'r'; v.textContent = vol() + '%'; r.append(v); }
+        r.onclick = () => { qsel = i; quickAct(); };
+        box.append(r);
+      });
+    }
+    function openQuick() { quick = true; qsel = 0; sfx('open'); $('quick').classList.add('on'); $('quickDim').classList.add('on'); renderQuick(); hints(); }
+    function closeQuick() { quick = false; sfx('back'); $('quick').classList.remove('on'); $('quickDim').classList.remove('on'); hints(); }
+    $('quickDim').onclick = () => closeQuick();
+    $('hMore').onclick = () => openQuick();
+    function quickAct() {
+      const x = QUICK[qsel]; if (!x) return;
+      sfx('ok');
+      if (x.vol) return;
+      if (x.media) { const md = providers.outputMap.media; x.media === 'next' ? md?.next() : md?.togglePlayPause(); setTimeout(renderQuick, 300); return; }
+      if (x.confirm) { ask(x.t, x.confirm, x.run); return; }
+      x.run();
+    }
+
+    // ---------- tabs, hints, status
+    function movePill() {
+      const b = document.querySelector('nav button.on'), n = document.querySelector('nav'); if (!b || !n) return;
+      $('pill').style.left = b.offsetLeft + 'px'; $('pill').style.width = b.offsetWidth + 'px';
+    }
     function setTab(t) {
       tab = t;
       for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === t);
       for (const s of TABS) $(s).classList.toggle('on', s === t);
-      if (t === 'lib') renderLib(); else if (t === 'vg') { renderVg(); if (!vg) loadVg(); } else renderSys();
-      if (t !== 'lib') setBg(null), bgKey = '';
+      movePill();
+      if (t === 'lib') { bgKey = ''; renderLib(); } else if (t === 'vg') { renderVg(); if (!vg) loadVg(); } else renderSys();
+      if (t !== 'lib') { setBg(null); bgKey = ''; setTint(null); }
       hints();
     }
-    for (const b of document.querySelectorAll('nav button')) b.onclick = () => setTab(b.dataset.tab);
+    for (const b of document.querySelectorAll('nav button')) b.onclick = () => { sfx('tab'); setTab(b.dataset.tab); };
     $('xClose').onclick = () => hide();
+    $('hPlay').onclick = () => play();
     function hints() {
-      const H = { lib: [['a', 'A', 'Грати'], ['y', 'Y', 'Сховати / показати'], ['b', 'B', 'Закрити']], vg: [['a', 'A', 'Вибрати'], ['b', 'B', 'Назад']], sys: [['a', 'A', 'Вибрати'], ['b', 'B', 'Назад']] }[tab];
+      const H = quick ? [['a', 'A', 'Вибрати'], ['b', 'B', 'Закрити меню']]
+        : { lib: [['a', 'A', 'Грати'], ['x', 'X', 'Швидке меню'], ['y', 'Y', 'Сховати / показати'], ['b', 'B', 'Закрити']], vg: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']], sys: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']] }[tab];
       $('hints').innerHTML = '';
-      for (const [c, k, t] of [...H, ['w', 'LB  RB', 'Розділи']]) { const s = document.createElement('span'); s.onclick = () => act(c === 'w' ? 'rb' : c); s.innerHTML = `<span class="g ${c}"></span>`; s.firstChild.textContent = k; s.append(t); $('hints').append(s); }
+      for (const [c, k, t] of [...H, ...(quick ? [] : [['w', 'LB  RB', 'Розділи']])]) {
+        const s = document.createElement('span'); s.onclick = () => act(c === 'w' ? 'rb' : c);
+        s.innerHTML = `<span class="gk ${c}"></span>`; s.firstChild.textContent = k; s.append(t); $('hints').append(s);
+      }
     }
+    function status() { $('volT').textContent = vol() + '%'; }
+    providers.onOutput(() => { status(); if (quick) renderQuick(); });
 
     // ---------- input: one set of actions for the gamepad, the keyboard and the mouse
     function act(a) {
       if (!visible) return;
       if ($('confirm').classList.contains('on')) {
-        if (a === 'a') { $('confirm').classList.remove('on'); const f = confirmFn; confirmFn = null; f?.(); }
-        else if (a === 'b') { $('confirm').classList.remove('on'); confirmFn = null; }
+        if (a === 'a') { sfx('ok'); $('confirm').classList.remove('on'); const f = confirmFn; confirmFn = null; f?.(); }
+        else if (a === 'b') { sfx('back'); $('confirm').classList.remove('on'); confirmFn = null; }
         return;
       }
-      if (a === 'lb' || a === 'rb') { const i = TABS.indexOf(tab); setTab(TABS[(i + (a === 'rb' ? 1 : TABS.length - 1)) % TABS.length]); return; }
-      if (a === 'b' && volEdit) { volEdit = false; renderSys(); return; }
-      if (a === 'b') { if (tab !== 'lib') setTab('lib'); else hide(); return; }
+      if (quick) {
+        const x = QUICK[qsel];
+        if (a === 'b' || a === 'x' || a === 'menu') closeQuick();
+        else if (a === 'up' && qsel > 0) { qsel--; sfx('move'); renderQuick(); }
+        else if (a === 'down' && qsel < QUICK.length - 1) { qsel++; sfx('move'); renderQuick(); }
+        else if ((a === 'left' || a === 'right') && x?.vol) setVol(a === 'left' ? -5 : 5);
+        else if (a === 'a') quickAct();
+        return;
+      }
+      if (a === 'x' || a === 'menu') { openQuick(); return; }
+      if (a === 'lb' || a === 'rb') { const i = TABS.indexOf(tab); sfx('tab'); setTab(TABS[(i + (a === 'rb' ? 1 : TABS.length - 1)) % TABS.length]); return; }
+      if (a === 'b' && volEdit) { volEdit = false; sfx('back'); renderSys(); return; }
+      if (a === 'b') { sfx('back'); if (tab !== 'lib') setTab('lib'); else hide(); return; }
       if (tab === 'lib') {
-        if (a === 'left' && sel > 0) { sel--; focusLib(); }
-        else if (a === 'right' && sel < view.length - 1) { sel++; focusLib(); }
+        if (a === 'left' && sel > 0) { sel--; sfx('move'); focusLib(); }
+        else if (a === 'right' && sel < view.length - 1) { sel++; sfx('move'); focusLib(); }
         else if (a === 'a') play();
-        else if (a === 'y') toggleHide();
+        else if (a === 'y') { sfx('ok'); toggleHide(); }
       } else {
         const isVg = tab === 'vg', n = isVg ? (vg?.games?.length || 0) : SYS.length;
-        const cols = Math.max(1, Math.round($(isVg ? 'vgList' : 'sysList').clientWidth / (innerHeight * 0.38)));
+        const cols = Math.max(1, Math.round($(isVg ? 'vgList' : 'sysList').clientWidth / (innerHeight * 0.36)));
         let i = isVg ? vsel : ssel;
         if (!isVg && volEdit) { if (a === 'left' || a === 'right') setVol(a === 'left' ? -5 : 5); else if (a === 'a' || a === 'b') { volEdit = false; renderSys(); } return; }
+        const i0 = i;
         if (a === 'left') i--; else if (a === 'right') i++; else if (a === 'up') i -= cols; else if (a === 'down') i += cols;
         else if (a === 'a') { isVg ? vgAct() : sysAct(); return; }
         i = Math.max(0, Math.min(n - 1, i));
+        if (i !== i0) sfx('move');
         if (isVg) { vsel = i; renderVg(); } else { ssel = i; renderSys(); }
       }
     }
-    const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'a', ' ': 'a', Escape: 'b', Backspace: 'b', y: 'y', Y: 'y', q: 'lb', e: 'rb', Q: 'lb', E: 'rb', PageUp: 'lb', PageDown: 'rb' };
+    const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'a', ' ': 'a', Escape: 'b', Backspace: 'b', y: 'y', Y: 'y', x: 'x', X: 'x', Tab: 'x',
+                   q: 'lb', e: 'rb', Q: 'lb', E: 'rb', PageUp: 'lb', PageDown: 'rb' };
     window.addEventListener('keydown', e => { const a = KEYS[e.key]; if (a) { e.preventDefault(); document.body.classList.remove('pad'); act(a); } });
     window.addEventListener('mousemove', () => document.body.classList.remove('pad'));
-    // standard gamepad mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 12-15 d-pad; left stick = axes 0/1
-    const BTN = { 0: 'a', 1: 'b', 3: 'y', 4: 'lb', 5: 'rb', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
-    const held = {}; let padName = '';
+    // standard gamepad mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 9 Menu, 12-15 d-pad; left stick = axes 0/1
+    const BTN = { 0: 'a', 1: 'b', 2: 'x', 3: 'y', 4: 'lb', 5: 'rb', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+    const held = {}; let padOn = null;
     function poll() {
       const pads = [...(navigator.getGamepads?.() || [])].filter(Boolean);
-      const name = pads[0]?.id ? 'геймпад підключено' : 'геймпад не підключено';
-      if (name !== padName) { padName = name; $('padState').classList.toggle('on', !!pads[0]); $('padState').querySelector('span').textContent = name; }
+      if (!!pads[0] !== padOn) { padOn = !!pads[0]; $('padIc').classList.toggle('off', !padOn); $('padIc').title = padOn ? 'геймпад підключено' : 'геймпад не підключено'; }
       if (visible) {
         const now = performance.now(), state = {};
         for (const p of pads) {
@@ -360,8 +607,30 @@
     }
     requestAnimationFrame(poll);
 
+    // ---------- floating particles in the colour of the game (only while the console is shown)
+    const fx = $('fx'), fctx = fx.getContext('2d'); let parts = [], fxOn = false;
+    function fxSize() { fx.width = innerWidth; fx.height = innerHeight; parts = Array.from({ length: 46 }, () => ({ x: Math.random() * fx.width, y: Math.random() * fx.height, r: .6 + Math.random() * 1.8, v: 6 + Math.random() * 16, p: Math.random() * 6 })); }
+    function fxFrame(t) {
+      if (!fxOn) return;
+      fctx.clearRect(0, 0, fx.width, fx.height);
+      const col = getComputedStyle(document.documentElement).getPropertyValue('--g').trim() || '#fff';
+      fctx.fillStyle = col.startsWith('var') ? '#ffffff' : col;
+      for (const p of parts) {
+        p.y -= p.v / 60; p.x += Math.sin(t / 2000 + p.p) * .15; if (p.y < -5) { p.y = fx.height + 5; p.x = Math.random() * fx.width; }
+        fctx.globalAlpha = .12 + .25 * (0.5 + 0.5 * Math.sin(t / 900 + p.p)); fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 6.3); fctx.fill();
+      }
+      fctx.globalAlpha = 1;
+      requestAnimationFrame(fxFrame);
+    }
+    window.addEventListener('resize', () => { fxSize(); movePill(); });
+    fxSize();
+
     // ---------- clock
-    function tick() { $('clock').textContent = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }); }
+    function tick() {
+      const d = new Date();
+      $('clock').innerHTML = ''; $('clock').append(d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }));
+      const s = document.createElement('small'); s.textContent = d.toLocaleDateString('uk-UA', { weekday: 'short', day: 'numeric', month: 'short' }); $('clock').append(s);
+    }
     tick(); setInterval(tick, 10000);
 
     // ---------- show / hide (toggled through localStorage like the other persistent widgets)
@@ -371,16 +640,22 @@
       try { await win.show(); } catch { }
       localStorage.setItem('valo.focusWin', 'Zebar - quill / console|' + Date.now());
       localStorage.setItem('valo.console.open', '1');
-      requestAnimationFrame(() => $('app').classList.add('show'));
-      setTab(tab); loadLib(); if (tab === 'vg') loadVg();
+      const boot = $('boot'); boot.classList.remove('off'); boot.style.display = 'grid';
+      for (const e of boot.querySelectorAll('*')) { e.style.animation = 'none'; void e.getBoundingClientRect(); e.style.animation = ''; }
+      sfx('open');
+      fxOn = true; requestAnimationFrame(fxFrame);
+      setTab(tab); loadLib(); if (tab === 'vg') loadVg(); status();
+      setTimeout(() => { boot.classList.add('off'); $('app').classList.add('show'); movePill(); }, 950);
+      setTimeout(() => { boot.style.display = 'none'; }, 1600);
     }
     function hide(keepSession) {
       if (!visible) return;
       visible = false; if (!keepSession) session = false;
-      $('app').classList.remove('show');
+      if (quick) { quick = false; $('quick').classList.remove('on'); $('quickDim').classList.remove('on'); }
+      $('app').classList.remove('show'); fxOn = false;
       if (!keepSession) localStorage.setItem('valo.console.open', '0');
       // if the window cannot hide, close it (the dock starts it again next time)
-      setTimeout(async () => { try { await win.hide(); } catch { try { await win.close(); } catch { window.close(); } } }, 250);
+      setTimeout(async () => { try { await win.hide(); } catch { try { await win.close(); } catch { window.close(); } } }, 300);
     }
     window.addEventListener('storage', e => {
       if (e.key === 'valo.consoleToggle' && e.newValue) { localStorage.setItem('valo.consoleAck', e.newValue); visible ? hide() : show(); }
