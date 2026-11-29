@@ -631,10 +631,11 @@ public static class PadWatch {
     static void Loop() {
         bool[] connected = new bool[4]; long[] nextProbe = new long[4]; ushort[] last = new ushort[4]; long comboSince = 0; bool comboFired = false, ex = true;
         while (true) {
-            Thread.Sleep(50);
+            Thread.Sleep(MediaPad.App != null ? 12 : 50);   // a gamepad mouse needs a faster pace
             try {
                 if (!Feat.ConsoleOn) { Thread.Sleep(1000); continue; }
                 long now = Environment.TickCount; bool combo = false;
+                MediaPad.Begin();
                 for (uint i = 0; i < 4; i++) {
                     if (!connected[i] && now < nextProbe[i]) continue;      // probing an empty slot is slow: once every 2 s
                     XState s = new XState(); uint r;
@@ -642,13 +643,15 @@ public static class PadWatch {
                     connected[i] = r == 0;
                     if (r != 0) { nextProbe[i] = now + 2000; last[i] = 0; continue; }
                     ushort b = s.buttons;
-                    if ((b & 0x0400) != 0 && (last[i] & 0x0400) == 0 && !ValoWatch.Game) Emit.Line("{\"type\":\"console\"}");
+                    MediaPad.Add(b, s.lt, s.rt, s.lx, s.ly, s.rx, s.ry);
+                    if ((b & 0x0400) != 0 && (last[i] & 0x0400) == 0 && (!ValoWatch.Game || MediaPad.App != null)) Emit.Line("{\"type\":\"console\"}");
                     if ((b & 0x0030) == 0x0030) combo = true;              // View (Back) + Menu (Start)
                     last[i] = b;
                 }
+                MediaPad.Step(now);
                 if (!combo) { comboSince = 0; comboFired = false; }
                 else if (comboSince == 0) comboSince = now;
-                else if (!comboFired && now - comboSince > 500 && !ValoWatch.Game) { comboFired = true; Emit.Line("{\"type\":\"console\"}"); }
+                else if (!comboFired && now - comboSince > 500 && (!ValoWatch.Game || MediaPad.App != null)) { comboFired = true; Emit.Line("{\"type\":\"console\"}"); }
             } catch { Thread.Sleep(2000); }
         }
     }

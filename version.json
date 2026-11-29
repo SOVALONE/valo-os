@@ -1,11 +1,10 @@
 {
-    "version":  "1.19.2",
+    "version":  "1.20.0",
     "date":  "2026-11-29",
     "notes":  [
-                  "Панель valo знову притиснута до верху: Windows ставила свою приховану панель задач угорі й зсувала панель valo",
-                  "Консоль: на вкладках без обкладинки гри фоном стають шпалери",
-                  "Завдання автозапуску більше не відкриває вікно терміналу",
-                  "Після входу відновлюються живі шпалери, якщо Lively їх загубив"
+                  "Консоль: новий розділ «Медіа» — YouTube (версія для телевізора), Spotify і браузер на весь екран",
+                  "Геймпад керує ними: YouTube — стрілки й A/B, Spotify і браузер — стік як мишка, A — клік, правий стік — прокрутка, Y — екранна клавіатура",
+                  "Утримай View — закрити застосунок і повернутися в консоль; кнопка Xbox відкриває консоль поверх застосунку"
               ],
     "files":  [
                   {
@@ -14,7 +13,7 @@
                   },
                   {
                       "path":  "pack/console.html",
-                      "sha256":  "f23d75a6144b62e1d30976d73c8d7e3676be8efbae4658601eadf26c2d91e73b"
+                      "sha256":  "75c37b77c63b55154c81cf542ebcc921814f2d8aa41e32fd718fb064ea5ed3bd"
                   },
                   {
                       "path":  "pack/control.html",
@@ -26,7 +25,7 @@
                   },
                   {
                       "path":  "pack/dock.html",
-                      "sha256":  "d148f26f8ddfad7de9b9add0e421281165cca45b22d2a8a2afbb21eedcc03570"
+                      "sha256":  "9a21dee67930a6a982871ba2280782821fd6f90c9bd07d90c712ebf0229306cd"
                   },
                   {
                       "path":  "pack/emoji.html",
@@ -141,6 +140,10 @@
                       "sha256":  "4572f9779ba04fe0eda1578035057ff6939cf75a441ea07febfa57ac58ce52f4"
                   },
                   {
+                      "path":  "pack/valo-media.ps1",
+                      "sha256":  "3da9c0c9771f32eb5d22dc3880e7d3f9b66c6f43b782ad291fb36e4ad9f53224"
+                  },
+                  {
                       "path":  "pack/valo-ocr.ps1",
                       "sha256":  "c4904338f429c4ec485cdb911650abb54883b442558526dafe4a74b313e4fea8"
                   },
@@ -234,11 +237,15 @@
                   },
                   {
                       "path":  "pack/valo-ui2.cs",
-                      "sha256":  "81a0ea449c67c8e5aa8b8a8dcd652c4050be8e1b2910032219b79dff664a2152"
+                      "sha256":  "6707442d4ac71e44fcecc953f60de886069850f988766df68c456ec08c66b7f2"
                   },
                   {
                       "path":  "pack/valo-ui3.cs",
                       "sha256":  "6bddf98f51f05c080b7d651bb9ef4c5970d63c0e96eebe6b2a3c47b58e897739"
+                  },
+                  {
+                      "path":  "pack/valo-ui4.cs",
+                      "sha256":  "91db60ee6af7ef12372e830317e7de9cb770e70078df997139db4f52cd145559"
                   },
                   {
                       "path":  "pack/valo-update.ps1",
@@ -250,7 +257,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "cc762d8fe67b839d80f1867259c0ef279b965532c0465f039cb14389dab7e302"
+                      "sha256":  "5889bd4d5809207e02a4d1f041ca14cd384eeda246facabd2fde4f02b56a8877"
                   },
                   {
                       "path":  "pack/weather.js",

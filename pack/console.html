@@ -129,6 +129,20 @@
   .card .bar { height: .8vh; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; margin-top: .6vh; }
   .card .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--g)); border-radius: 99px; transition: width .2s; }
 
+  /* ---------- media apps (valo-media.ps1): big cards in the colour of each app */
+  .list.media { grid-template-columns: repeat(3, 1fr); }
+  .list.media .card { min-height: 30vh; padding: 3.4vh 2vw; gap: 1.2vh;
+    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--mc) 30%, transparent), transparent 60%), var(--glass); }
+  .list.media .card .ic { font-size: 7vh; color: var(--mc); filter: drop-shadow(0 0 2.4vh color-mix(in srgb, var(--mc) 55%, transparent)); }
+  .list.media .card b { font-size: 3.4vh; letter-spacing: -.05vh; }
+  .list.media .card small { font-size: 1.75vh; }
+  .list.media .card .act { color: var(--mc); }
+  .list.media .card.sel { box-shadow: 0 0 0 .3vh #fff, 0 0 4vh color-mix(in srgb, var(--mc) 60%, transparent), 0 2vh 4vh -1vh rgba(0,0,0,.6); }
+  .list.media .card .live { position: absolute; top: 2.2vh; right: 1.4vw; font-size: 1.3vh; font-weight: 800; letter-spacing: .15vh; padding: .4vh .7vw; border-radius: 99px;
+    background: var(--mc); color: #0b0b0e; }
+  .mhelp { display: flex; flex-wrap: wrap; gap: 1.2vh 2vw; font-size: 1.65vh; color: rgba(255,255,255,.6); margin-top: .4vh; }
+  .mhelp span { display: inline-flex; align-items: center; gap: .5vw; }
+
   /* ---------- footer hints */
   footer { display: flex; justify-content: flex-end; position: relative; z-index: 3; }
   #hints { display: flex; gap: 1.8vw; font-size: 1.6vh; color: rgba(255,255,255,.75); align-items: center; padding: .9vh 1.4vw; border-radius: 99px; }
@@ -232,6 +246,7 @@
       <nav class="glass"><span class="k">LB</span><i class="pill" id="pill"></i>
         <button data-tab="lib" class="on"><i class="nf">&#xF02DC;</i>Головна</button>
         <button data-tab="vg"><i class="nf">&#xF0297;</i>Ігри valo</button>
+      <button data-tab="media"><i class="nf">&#xF040A;</i>Медіа</button>
         <button data-tab="sys"><i class="nf">&#xF0493;</i>Система</button>
         <span class="k">RB</span></nav>
       <div class="grow"></div>
@@ -255,6 +270,8 @@
       <div class="shelf" id="shelf"></div>
     </section>
     <section id="vg"><div class="ttl">Ігри valo</div><div class="sub">Ігри від нас і друзів — завантажуються одним натиском</div><div class="list" id="vgList"></div></section>
+    <section id="media"><div class="ttl">Медіа</div><div class="sub">YouTube, Spotify і браузер — на весь екран, керування геймпадом</div><div class="list media" id="mediaList"></div>
+      <div class="mhelp"><span><span class="gk w">View</span>утримуй — закрити застосунок</span><span><span class="gk w">Xbox</span>повернутися в консоль</span><span><span class="gk x">X</span>пауза / грати</span><span><span class="gk y">Y</span>у браузері — екранна клавіатура</span></div></section>
     <section id="sys"><div class="ttl">Система</div><div class="sub">Звук, бібліотека і живлення</div><div class="list" id="sysList"></div></section>
 
     <footer><div id="hints" class="glass"></div></footer>
@@ -300,7 +317,7 @@
 
     let volEdit = false, visible = false, tab = 'lib', games = [], sel = 0, vg = null, vsel = 0, ssel = 0, confirmFn = null, session = false, launchedAt = 0;
     let quick = false, qsel = 0;
-    const TABS = ['lib', 'vg', 'sys'];
+    const TABS = ['lib', 'vg', 'media', 'sys'];
     const hidden = () => { try { return JSON.parse(localStorage.getItem('valo.console.hidden') || '[]'); } catch { return []; } };
     const recent = () => { try { return JSON.parse(localStorage.getItem('valo.console.recent') || '{}'); } catch { return {}; } };
 
@@ -471,6 +488,44 @@
       if (o?.ok) { toast('Готово: «' + g.name + '» у бібліотеці'); await loadVg(); loadLib(); } else toast('Не вдалося завантажити');
     }
 
+    // ---------- media apps: Edge windows with their own valo profiles (valo-media.ps1); the helper turns the gamepad into keys / a mouse there
+    const MEDIA = [
+      { id: 'yt', ic: 0xF05C3, t: 'YouTube', c: '#ff4040', s: 'Версія для телевізора: стрілки, A — вибрати, B — назад. Увійти можна кодом з телефона.' },
+      { id: 'music', ic: 0xF04C7, t: 'Spotify', c: '#1ed760', s: 'Музика й подкасти: лівий стік — курсор, A — натиснути, правий — прокрутка.' },
+      { id: 'web', ic: 0xF059F, t: 'Браузер', c: '#5aa9ff', s: 'Будь-які сайти: стік — курсор, Menu — адреса, Y — клавіатура, LB / RB — вкладки.' },
+    ];
+    let msel = 0, mediaSt = {}, mediaSession = false;
+    async function loadMedia() { const o = await ps('valo-media.ps1', '-Status'); if (o) { mediaSt = o; if (tab === 'media') renderMedia(); } }
+    function renderMedia() {
+      const box = $('mediaList'); box.innerHTML = '';
+      MEDIA.forEach((x, i) => {
+        const on = !!mediaSt[x.id];
+        const c = document.createElement('div'); c.className = 'card glass' + (i === msel ? ' sel' : ''); c.style.setProperty('--mc', x.c);
+        c.innerHTML = '<div class="ic nf"></div><b></b><small></small><div class="act"></div>';
+        c.querySelector('.ic').textContent = G(x.ic); c.querySelector('b').textContent = x.t; c.querySelector('small').textContent = x.s;
+        c.querySelector('.act').textContent = on ? 'A — повернутися  ·  Y — закрити' : 'A — відкрити';
+        if (on) { const l = document.createElement('span'); l.className = 'live'; l.textContent = 'ВІДКРИТО'; c.append(l); }
+        c.onclick = () => { msel = i; mediaAct(); };
+        box.append(c);
+      });
+    }
+    async function mediaAct() {
+      const x = MEDIA[msel]; if (!x) return;
+      sfx('ok');
+      $('lName').textContent = x.t;
+      $('lCover').style.backgroundImage = `linear-gradient(160deg, ${x.c}, #101014)`;
+      $('launch').classList.add('on');
+      const o = await ps('valo-media.ps1', '-Open', x.id);
+      if (!o?.ok) { $('launch').classList.remove('on'); toast(o?.error || 'Не вдалося відкрити'); return; }
+      mediaSt[x.id] = true; mediaSession = true;
+      setTimeout(() => { $('launch').classList.remove('on'); hide(true); }, o.again ? 400 : 1400);
+    }
+    async function mediaClose() {
+      const x = MEDIA[msel]; if (!x || !mediaSt[x.id]) return;
+      sfx('back'); await ps('valo-media.ps1', '-Close', x.id);
+      mediaSt[x.id] = false; renderMedia(); toast(x.t + ' закрито');
+    }
+
     // ---------- system
     const SYS = [
       { ic: 0xF057E, t: 'Гучність', s: '', vol: true },
@@ -593,7 +648,7 @@
       for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === t);
       for (const s of TABS) $(s).classList.toggle('on', s === t);
       movePill();
-      if (t === 'lib') { bgKey = ''; renderLib(); } else if (t === 'vg') { renderVg(); if (!vg) loadVg(); } else renderSys();
+      if (t === 'lib') { bgKey = ''; renderLib(); } else if (t === 'vg') { renderVg(); if (!vg) loadVg(); } else if (t === 'media') { renderMedia(); loadMedia(); } else renderSys();
       if (t !== 'lib') { setBg(null); bgKey = ''; setTint(null); }
       hints();
     }
@@ -602,7 +657,8 @@
     $('hPlay').onclick = () => play();
     function hints() {
       const H = phoneOn ? [['b', 'B', 'Готово']] : quick ? [['a', 'A', 'Вибрати'], ['b', 'B', 'Закрити меню']]
-        : { lib: [['a', 'A', 'Грати'], ['x', 'X', 'Швидке меню'], ['y', 'Y', 'Сховати / показати'], ['b', 'B', 'Закрити']], vg: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']], sys: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']] }[tab];
+        : { lib: [['a', 'A', 'Грати'], ['x', 'X', 'Швидке меню'], ['y', 'Y', 'Сховати / показати'], ['b', 'B', 'Закрити']], vg: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']],
+            media: [['a', 'A', 'Відкрити'], ['y', 'Y', 'Закрити застосунок'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']], sys: [['a', 'A', 'Вибрати'], ['x', 'X', 'Меню'], ['b', 'B', 'Назад']] }[tab];
       $('hints').innerHTML = '';
       for (const [c, k, t] of [...H, ...(quick || phoneOn ? [] : [['w', 'LB  RB', 'Розділи']])]) {
         const s = document.createElement('span'); s.onclick = () => act(c === 'w' ? 'rb' : c);
@@ -640,16 +696,21 @@
         else if (a === 'a') play();
         else if (a === 'y') { sfx('ok'); toggleHide(); }
       } else {
-        const isVg = tab === 'vg', n = isVg ? (vg?.games?.length || 0) : SYS.length;
-        const cols = Math.max(1, Math.round($(isVg ? 'vgList' : 'sysList').clientWidth / (innerHeight * 0.36)));
-        let i = isVg ? vsel : ssel;
-        if (!isVg && volEdit) { if (a === 'left' || a === 'right') setVol(a === 'left' ? -5 : 5); else if (a === 'a' || a === 'b') { volEdit = false; renderSys(); } return; }
-        const i0 = i;
+        // the card grids: valo games, media apps, system
+        const L = {
+          vg: { n: vg?.games?.length || 0, box: 'vgList', get: () => vsel, set: v => { vsel = v; renderVg(); }, go: vgAct },
+          media: { n: MEDIA.length, box: 'mediaList', get: () => msel, set: v => { msel = v; renderMedia(); }, go: mediaAct, y: mediaClose, cols: 3 },
+          sys: { n: SYS.length, box: 'sysList', get: () => ssel, set: v => { ssel = v; renderSys(); }, go: sysAct },
+        }[tab];
+        if (tab === 'sys' && volEdit) { if (a === 'left' || a === 'right') setVol(a === 'left' ? -5 : 5); else if (a === 'a' || a === 'b') { volEdit = false; renderSys(); } return; }
+        const cols = L.cols || Math.max(1, Math.round($(L.box).clientWidth / (innerHeight * 0.36)));
+        let i = L.get(); const i0 = i;
         if (a === 'left') i--; else if (a === 'right') i++; else if (a === 'up') i -= cols; else if (a === 'down') i += cols;
-        else if (a === 'a') { isVg ? vgAct() : sysAct(); return; }
-        i = Math.max(0, Math.min(n - 1, i));
+        else if (a === 'a') { L.go(); return; }
+        else if (a === 'y') { L.y?.(); return; }
+        i = Math.max(0, Math.min(L.n - 1, i));
         if (i !== i0) sfx('move');
-        if (isVg) { vsel = i; renderVg(); } else { ssel = i; renderSys(); }
+        L.set(i);
       }
     }
     const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'a', ' ': 'a', Escape: 'b', Backspace: 'b', y: 'y', Y: 'y', x: 'x', X: 'x', Tab: 'x',
@@ -732,6 +793,10 @@
     }
     window.addEventListener('storage', e => {
       if (e.key === 'valo.consoleToggle' && e.newValue) { localStorage.setItem('valo.consoleAck', e.newValue); visible ? hide() : show(); }
+      // a media app opened from the console closed (valo helper: {"type":"media","closed":..}) -> back to the console, on the Media tab
+      if (e.key === 'valo.ev.media' && e.newValue) {
+        try { const m = JSON.parse(e.newValue); if (m.closed) { mediaSt[m.closed] = false; if (mediaSession && !visible) { mediaSession = false; tab = 'media'; show(); } else if (tab === 'media') renderMedia(); } } catch { }
+      }
       // a game started from the console closed (game mode went off) -> back to the console
       if (e.key === 'valo.ev.game' && e.newValue && session && !visible) {
         try { const m = JSON.parse(e.newValue); if (!m.on && Date.now() - launchedAt > 8000) show(); } catch { }
