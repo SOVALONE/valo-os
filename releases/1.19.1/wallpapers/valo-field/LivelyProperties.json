@@ -1,0 +1,61 @@
+{
+    "top":  {
+                "type":  "color",
+                "value":  "#120a1c",
+                "text":  "Колір угорі"
+            },
+    "bottom":  {
+                   "type":  "color",
+                   "value":  "#3d1424",
+                   "text":  "Колір унизу"
+               },
+    "dots":  {
+                 "type":  "color",
+                 "value":  "#ffb38a",
+                 "text":  "Колір точок"
+             },
+    "sens":  {
+                 "max":  300,
+                 "min":  20,
+                 "step":  1,
+                 "text":  "Чутливість до звуку",
+                 "type":  "slider",
+                 "value":  100
+             },
+    "speed":  {
+                  "max":  200,
+                  "min":  10,
+                  "step":  1,
+                  "text":  "Швидкість анімації",
+                  "type":  "slider",
+                  "value":  100
+              },
+    "density":  {
+                    "max":  200,
+                    "min":  20,
+                    "step":  1,
+                    "text":  "Кількість частинок",
+                    "type":  "slider",
+                    "value":  100
+                },
+    "mark":  {
+                 "type":  "checkbox",
+                 "value":  true,
+                 "text":  "Знак valo.os"
+             },
+    "clock":  {
+                  "type":  "checkbox",
+                  "value":  false,
+                  "text":  "Годинник і дата"
+              },
+    "parallax":  {
+                     "type":  "checkbox",
+                     "value":  true,
+                     "text":  "Реакція на курсор"
+                 },
+    "audio":  {
+                  "type":  "checkbox",
+                  "value":  true,
+                  "text":  "Реакція на музику"
+              }
+}

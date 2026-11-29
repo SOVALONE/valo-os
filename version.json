@@ -1,10 +1,8 @@
 {
-    "version":  "1.19.0",
+    "version":  "1.19.1",
     "date":  "2026-11-29",
     "notes":  [
-                  "Геймпади з телефона: у консолі (Система або швидке меню X) — QR-код, телефон стає справжнім геймпадом Xbox",
-                  "До 4 телефонів одночасно, у кожного свій колір і номер гравця",
-                  "Стіки, хрестовина, A B X Y, курки, вібрація на телефоні"
+                  "valo.os запускається після перезавантаження, навіть коли Windows пропускає програми автозапуску: завдання при вході перевіряє і запускає valo"
               ],
     "files":  [
                   {
@@ -66,6 +64,10 @@
                   {
                       "path":  "pack/valo-apps.ps1",
                       "sha256":  "5905d0d082c0f52b9a2deaf8d6d29e85702936caf8e399878248ef6c635153a8"
+                  },
+                  {
+                      "path":  "pack/valo-autostart.ps1",
+                      "sha256":  "59e67eca55ad4804bd4cf6d7d6a6869f21dafd29976c2485b76bef7df60bdfab"
                   },
                   {
                       "path":  "pack/valo-backup.ps1",
@@ -157,7 +159,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "46642a94a1972faaf8015daebb9e076cb6798fa5e47b4b9e133f820e14dcba27"
+                      "sha256":  "7fcdf73dcbb12e1b38b2802f2750d9e88599557bfc21fa8bc5de0c83e7c7858a"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -245,7 +247,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "d12bf5e6962edc5fc6b787e71467e6c81ff7bbaebf5b3f3ef4d22358b8e3abf2"
+                      "sha256":  "3ebf9975d2f708d63cc7c86738fc546b4f6ef65d14bdb506fc841c0fe64c55b6"
                   },
                   {
                       "path":  "pack/weather.js",

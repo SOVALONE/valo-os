@@ -31,3 +31,8 @@ if (-not (Test-Path $fd) -and (Test-Path $vf)) {
     if ("$st" -match '"installed":true') { & powershell -NoProfile -ExecutionPolicy Bypass -File $vf -Set | Out-Null }
     if ("$st" -match '"installed":true') { New-Item -ItemType File -Force $fd | Out-Null }
 }
+
+# start-up safety net (1.19.1): a logon task starts Zebar if Windows skipped the Run entry (it does on some builds)
+if (-not (Get-ScheduledTask -TaskName 'valo.os — запуск' -ErrorAction SilentlyContinue)) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'valo-autostart.ps1') -Register | Out-Null
+}
