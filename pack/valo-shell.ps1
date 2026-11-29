@@ -142,21 +142,32 @@ public static class ValoShell {
     public static void Close(long hwnd) { PostMessage(new IntPtr(hwnd), 0x10, IntPtr.Zero, IntPtr.Zero); }
 
     // ---- Windows taskbar
+    // Zebar's systray provider makes its own hidden "Shell_TrayWnd" (to receive tray icons), and FindWindow may return that one:
+    // only Explorer's windows are the real taskbar
+    static bool OfExplorer(IntPtr h) {
+        uint pid; GetWindowThreadProcessId(h, out pid);
+        try { return System.Diagnostics.Process.GetProcessById((int)pid).ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase); } catch { return false; }
+    }
+    public static IntPtr MainBar() {
+        IntPtr p = IntPtr.Zero;
+        while ((p = FindWindowEx(IntPtr.Zero, p, "Shell_TrayWnd", null)) != IntPtr.Zero) if (OfExplorer(p)) return p;
+        return IntPtr.Zero;
+    }
     static List<IntPtr> Bars() {
         List<IntPtr> r = new List<IntPtr>();
-        IntPtr p = FindWindow("Shell_TrayWnd", null); if (p != IntPtr.Zero) r.Add(p);
+        IntPtr p = MainBar(); if (p != IntPtr.Zero) r.Add(p);
         IntPtr s = IntPtr.Zero;
-        while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) r.Add(s);
+        while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) if (OfExplorer(s)) r.Add(s);
         return r;
     }
     static void AutoHide(bool on) {
         APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA));
-        d.hWnd = FindWindow("Shell_TrayWnd", null);
+        d.hWnd = MainBar();
         d.lParam = new IntPtr(on ? 1 : 2);   // ABS_AUTOHIDE / ABS_ALWAYSONTOP
         SHAppBarMessage(10, ref d);          // ABM_SETSTATE
     }
     public static bool EnsureAutoHide() {
-        APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); d.hWnd = FindWindow("Shell_TrayWnd", null);
+        APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); d.hWnd = MainBar();
         if ((SHAppBarMessage(4, ref d).ToInt32() & 1) != 0) return false;
         AutoHide(true); return true;
     }
