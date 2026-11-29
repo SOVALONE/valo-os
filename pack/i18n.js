@@ -137,6 +137,22 @@ Enter — скопіювати|Enter — copy|Enter — copiază
 Більше|More|Mai mult
 Живі шпалери «|Live wallpaper «|Imaginea de fundal animată «
 » увімкнено.|» is on.|» este activată.
+Зараз грає|Now playing|Acum se redă
+Темп.|Temp.|Temp.
+Підкачка|Swap|Swap
+Клік — диспетчер завдань|Click — Task Manager|Clic — Manager de activități
+Завантаження|Download|Descărcare
+Відвантаження|Upload|Încărcare
+Прогрес|Progress|Progres
+День|Day|Zi
+Тиждень|Week|Săptămână
+Місяць|Month|Lună
+Рік|Year|An
+Прислів'я дня|Proverb of the day|Proverbul zilei
+Годинник|Clock|Ceas
+Музика|Music|Muzică
+Батарея|Battery|Baterie
+годинник, музика, погода, система, календар та інші — вибери нижче|clock, music, weather, system, calendar and more — pick below|ceas, muzică, vreme, sistem, calendar și altele — alege mai jos
 Значки на робочому столі|Desktop icons|Pictograme pe desktop
 ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)|app shortcuts and files over the wallpaper (off — a clean desktop)|scurtături și fișiere peste imaginea de fundal (oprit — desktop curat)
 Files — провідник за замовчуванням|Files — default file manager|Files — managerul de fișiere implicit

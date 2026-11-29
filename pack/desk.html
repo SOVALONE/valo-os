@@ -6,66 +6,377 @@
   :root {
     --bg: rgba(30,26,31,.92); --solid: #1e1a1f; --chip: #2a2329; --hi: #3a2f37; --accent: #f2a7bb; --accent2: #e07a96;
     --text: #f5e6ea; --muted: #9c8a93; --ink: #1e1a1f; --border: rgba(242,167,187,.25); --radius: 12px; --chipRadius: 8px;
+    --cw: 330px; --gap: 12px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: transparent; overflow: hidden; height: 100%; user-select: none; }
-  body { font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; color: var(--text); padding: 6px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-  .w { background: color-mix(in srgb, var(--solid) 62%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: calc(var(--radius) + 6px); padding: 14px 16px; }
+  body { font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif; color: var(--text); }
+  /* widgets fill columns top-down; the first column sits at the right edge, more columns grow to the left */
+  #g { position: absolute; top: 6px; right: 6px; width: calc(3 * var(--cw) + 2 * var(--gap)); 
+       display: flex; flex-direction: column; flex-wrap: wrap-reverse; align-content: flex-start; gap: var(--gap); }
+  .w { width: var(--cw); background: color-mix(in srgb, var(--solid) 62%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--border);
+       border-radius: calc(var(--radius) + 6px); padding: 14px 16px; animation: in .35s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .nf { font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; font-style: normal; }
+  h4 { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  h4 .nf { font-size: 12px; color: var(--accent); letter-spacing: 0; }
+  [hidden] { display: none !important; }
+  /* clock */
   .clock b { display: block; font-size: 64px; font-weight: 200; line-height: 1; letter-spacing: -2px; }
   .clock span { color: var(--muted); font-size: 14px; letter-spacing: 1px; }
-  .wx { display: flex; align-items: center; gap: 12px; }
-  .wx i { font-family: 'JetBrainsMono NF', monospace; font-style: normal; font-size: 34px; color: var(--accent); }
-  .wx b { font-size: 28px; font-weight: 300; }
-  .wx span { color: var(--muted); font-size: 12px; display: block; }
-  h4 { font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-  .note { white-space: pre-wrap; font-size: 13px; line-height: 1.45; max-height: 140px; overflow: hidden; }
+  /* weather */
+  .wx .now { display: flex; align-items: center; gap: 12px; }
+  .wx .now i { font-size: 34px; color: var(--accent); }
+  .wx .now b { font-size: 28px; font-weight: 300; }
+  .wx .now span { color: var(--muted); font-size: 12px; display: block; }
+  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .days div { text-align: center; font-size: 11px; color: var(--muted); }
+  .days i { display: block; font-size: 18px; color: var(--text); margin: 2px 0; }
+  .days b { color: var(--text); font-weight: 600; }
+  /* music */
+  .mu { display: flex; gap: 12px; align-items: center; }
+  .art { width: 72px; height: 72px; border-radius: calc(var(--chipRadius) + 2px); flex: none; background: var(--hi) center/cover no-repeat;
+         display: grid; place-items: center; color: var(--accent); font-size: 30px; }
+  .art.img { font-size: 0; }
+  .mi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .mi b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mi span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog { height: 3px; border-radius: 2px; background: var(--hi); margin-top: 6px; overflow: hidden; }
+  .prog div { height: 100%; width: 0; background: var(--accent); transition: width .9s linear; }
+  .ctl { display: flex; gap: 4px; margin-top: 6px; }
+  .ctl button { all: unset; cursor: pointer; width: 34px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 17px; color: var(--text); font-family: 'JetBrainsMono NF', 'Symbols Nerd Font', monospace; }
+  .ctl button:hover { background: var(--hi); }
+  .ctl button.main { background: var(--accent); color: var(--ink); }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-left: auto; }
+  .eq i { width: 3px; background: var(--accent); border-radius: 1px; animation: eq 1s ease-in-out infinite; }
+  .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
+  .eq.off i { animation: none; height: 3px; opacity: .5; }
+  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 10px; } }
+  /* system */
+  .sys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; cursor: pointer; }
+  .ring { --p: 0; width: 58px; height: 58px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; position: relative;
+          background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--hi) 0); transition: --p .6s; }
+  .ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--solid); }
+  .ring b { position: relative; z-index: 1; font-size: 13px; font-weight: 600; }
+  .ring.hot { background: conic-gradient(#ff7a7a calc(var(--p) * 1%), var(--hi) 0); }
+  .sys span { display: block; text-align: center; font-size: 11px; color: var(--muted); margin-top: 5px; white-space: nowrap; }
+  /* calendar */
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+  .cal .hd { color: var(--muted); font-size: 10px; padding-bottom: 2px; text-transform: uppercase; }
+  .cal .d { padding: 4px 0; border-radius: 7px; position: relative; }
+  .cal .d.out { color: var(--muted); opacity: .45; }
+  .cal .d.we { color: var(--accent); }
+  .cal .d.today { background: var(--accent); color: var(--ink); font-weight: 700; }
+  .cal .d.ev::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: var(--accent); }
+  .cal .d.today.ev::after { background: var(--ink); }
+  /* events / note */
   .ev { display: flex; gap: 8px; font-size: 13px; padding: 2px 0; }
   .ev b { color: var(--accent); font-weight: 600; white-space: nowrap; }
   .ev span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  [hidden] { display: none !important; }
+  .note { white-space: pre-wrap; font-size: 13px; line-height: 1.45; max-height: 140px; overflow: hidden; }
+  /* progress of day / week / month / year */
+  .pr { display: grid; grid-template-columns: 64px 1fr 36px; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
+  .pr span { color: var(--muted); }
+  .pr div { height: 6px; border-radius: 3px; background: var(--hi); overflow: hidden; }
+  .pr div i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 3px; }
+  .pr b { text-align: right; font-weight: 600; }
+  /* world clocks */
+  .wc { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; font-size: 13px; }
+  .wc b { font-size: 20px; font-weight: 300; }
+  .wc small { color: var(--muted); font-size: 11px; margin-left: 6px; }
+  /* proverb */
+  .qt { font-size: 15px; line-height: 1.45; font-style: italic; }
+  /* battery */
+  .bat { display: flex; align-items: center; gap: 12px; }
+  .bat .nf { font-size: 30px; color: var(--accent); }
+  .bat b { font-size: 24px; font-weight: 300; }
+  .bat span { display: block; font-size: 12px; color: var(--muted); }
+  /* network */
+  .net { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .net div { font-size: 12px; color: var(--muted); }
+  .net b { display: block; font-size: 18px; font-weight: 300; color: var(--text); }
+  .net .nf { color: var(--accent); }
 </style>
 </head>
 <body>
-  <div class="w clock"><b id="t">--:--</b><span id="d"></span></div>
-  <div class="w wx" id="wx" hidden><i id="wi"></i><div><b id="wt"></b><span id="wd"></span></div></div>
-  <div class="w" id="evw" hidden><h4>Найближче</h4><div id="ev"></div></div>
-  <div class="w" id="nw" hidden><h4>Нотатка</h4><div class="note" id="note"></div></div>
+<div id="g">
+  <div class="w clock" data-w="clock"><b id="t">--:--</b><span id="d"></span></div>
+
+  <div class="w" data-w="music" id="muW" hidden>
+    <h4><i class="nf">&#xF075A;</i>Зараз грає<span class="eq" id="eq"><i></i><i></i><i></i></span></h4>
+    <div class="mu">
+      <div class="art nf" id="art">&#xF075A;</div>
+      <div class="mi">
+        <b id="mTitle"></b><span id="mArtist"></span>
+        <div class="prog"><div id="mProg"></div></div>
+        <div class="ctl">
+          <button class="nf" id="mPrev" title="Попередній">&#xF04AE;</button>
+          <button class="nf main" id="mPlay" title="Пауза / відтворення">&#xF040A;</button>
+          <button class="nf" id="mNext" title="Наступний">&#xF04AD;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="w wx" data-w="weather" id="wxW" hidden>
+    <div class="now"><i class="nf" id="wi"></i><div><b id="wt"></b><span id="wd"></span></div></div>
+    <div class="days" id="days"></div>
+  </div>
+
+  <div class="w" data-w="sys" id="sysW" title="Клік — диспетчер завдань">
+    <h4><i class="nf">&#xF061A;</i>Система</h4>
+    <div class="sys">
+      <div><div class="ring" id="rCpu"><b>–</b></div><span>Процесор</span></div>
+      <div><div class="ring" id="rRam"><b>–</b></div><span>Пам'ять</span></div>
+      <div><div class="ring" id="rDisk"><b>–</b></div><span id="rDiskN">Диск C:</span></div>
+      <div><div class="ring" id="rGpu"><b>–</b></div><span>Темп.</span></div>
+    </div>
+  </div>
+
+  <div class="w" data-w="battery" id="batW" hidden>
+    <div class="bat"><i class="nf" id="batIc">&#xF0079;</i><div><b id="batP"></b><span id="batS"></span></div></div>
+  </div>
+
+  <div class="w" data-w="net" id="netW" hidden>
+    <h4><i class="nf">&#xF05A9;</i>Мережа<span id="netName" style="margin-left:auto;letter-spacing:0;text-transform:none"></span></h4>
+    <div class="net">
+      <div><i class="nf">&#xF0045;</i> Завантаження<b id="netDn">–</b></div>
+      <div><i class="nf">&#xF005D;</i> Відвантаження<b id="netUp">–</b></div>
+    </div>
+  </div>
+
+  <div class="w" data-w="cal"><h4 id="calH"></h4><div class="cal" id="cal"></div></div>
+
+  <div class="w" data-w="events" id="evW" hidden><h4><i class="nf">&#xF00F0;</i>Найближче</h4><div id="ev"></div></div>
+
+  <div class="w" data-w="prog"><h4><i class="nf">&#xF051F;</i>Прогрес</h4><div id="prog"></div></div>
+
+  <div class="w" data-w="clocks" id="wcW" hidden><h4><i class="nf">&#xF01E7;</i>Світовий час</h4><div id="wc"></div></div>
+
+  <div class="w" data-w="note" id="nW" hidden><h4><i class="nf">&#xF039B;</i>Нотатка</h4><div class="note" id="note"></div></div>
+
+  <div class="w" data-w="quote"><h4><i class="nf">&#xF0757;</i>Прислів'я дня</h4><div class="qt" id="qt"></div></div>
+</div>
   <script type="module">
-    // valo.os desktop widgets: sit under every window (bottom-most), only on the desktop; switch: «Віджети на робочому столі»
+    // valo.os desktop widgets: sit under every window (bottom-most), only on the desktop.
+    // Master switch: prefs.deskWidgets («Віджети на робочому столі»); each widget: prefs.deskW[id] (defaults in DEF).
     import * as zebar from './zebar.js';
     import './themes.js';
     import './i18n.js';
     import { locale } from './i18n.js';
-    import { describe, cached } from './weather.js';
+    import { describe, cached, refresh } from './weather.js';
     const $ = id => document.getElementById(id);
-    const win = zebar.currentWidget().tauriWindow;
+    const widget = zebar.currentWidget();
+    const win = widget.tauriWindow ?? widget.window?.tauri;
+    const dir = widget.htmlPath.replace(/[\\/][^\\/]+$/, '');
+    const PS = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden'];
     const prefs = () => { try { return JSON.parse(localStorage.getItem('valo.prefs') || '{}') || {}; } catch { return {}; } };
     const js = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-    let shown = null;
+    const G = c => String.fromCodePoint(c);
+    const log = msg => zebar.shellExec('powershell', [...PS, '-Command', `Add-Content -LiteralPath "$env:TEMP\\valo-desk.log" -Value ('${new Date().toISOString()} ' + '${String(msg).replace(/'/g, '')}')`]).catch(() => {});
+    const DEF = { clock: true, music: true, weather: true, sys: true, battery: false, net: false, cal: true, events: true, prog: true, clocks: true, note: true, quote: false };
+    const enabled = id => { const d = prefs().deskW || {}; return d[id] ?? DEF[id] ?? true; };
+
+    const providers = zebar.createProviderGroup({
+      media: { type: 'media' },
+      cpu: { type: 'cpu', refreshInterval: 3000 },
+      memory: { type: 'memory', refreshInterval: 5000 },
+      disk: { type: 'disk', refreshInterval: 60000 },
+      battery: { type: 'battery', refreshInterval: 20000 },
+      network: { type: 'network', refreshInterval: 3000 },
+    });
+
+    // ---------- visibility + window size: the window shrinks to the widgets that are shown (right edge stays put)
+    $('g').style.maxHeight = Math.max(400, screen.availHeight - 110) + 'px';   // fixed: the window's own height follows the widgets
+    let shown = null, lastSize = '';
     async function vis() {
       const on = !!prefs().deskWidgets;
-      if (on === shown) return; shown = on;
-      try { on ? await win.show() : await win.hide(); } catch { }
+      if (on !== shown) { shown = on; try { on ? await win.show() : await win.hide(); } catch { } }
+      for (const el of document.querySelectorAll('[data-w]')) el.classList.toggle('off', !enabled(el.dataset.w));
+      fit();
     }
+    function fit() {
+      requestAnimationFrame(async () => {
+        const items = [...document.querySelectorAll('[data-w]')].filter(el => !el.hidden && !el.classList.contains('off'));
+        let left = Infinity, bottom = 0;
+        for (const el of items) { const r = el.getBoundingClientRect(); left = Math.min(left, r.left); bottom = Math.max(bottom, r.bottom); }
+        const gr = $('g').getBoundingClientRect();
+        const w = items.length ? Math.ceil(gr.right - left) + 12 : 40, h = items.length ? Math.ceil(bottom) + 6 : 40;
+        const key = w + 'x' + h;
+        if (key === lastSize) return;
+        try {
+          // keep the right edge where the preset put it: x = old right edge - new width
+          const pos = await win.outerPosition(), size = await win.outerSize(), sf = await win.scaleFactor();
+          const right = pos.x + size.width;
+          await win.setSize({ type: 'Physical', width: Math.round(w * sf), height: Math.round(h * sf) });
+          await win.setPosition({ type: 'Physical', x: Math.round(right - w * sf), y: pos.y });
+          $('g').style.right = '6px';
+          lastSize = key;
+        } catch (e) { lastSize = key; log('fit failed: ' + e); }
+      });
+    }
+    const style = document.createElement('style'); style.textContent = '.w.off { display: none !important; }'; document.head.append(style);
+
+    // ---------- clock, weather, calendar, events, progress, world clocks, note, proverb
+    const fmtT = d => d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+    const evItems = () => [...(js('valo.reminders') || []).map(r => ({ s: r.at, t: r.text })), ...((js('valo.ics')?.events) || [])];
+    const PROVERBS = [
+      'Без труда нема плода.', 'Вік живи — вік учись.', 'Хто рано встає, тому Бог дає.', 'Не кажи «гоп», поки не перескочиш.',
+      'Тихіше їдеш — далі будеш.', 'Що посієш, те й пожнеш.', 'Терпи, козаче, отаманом будеш.', 'Під лежачий камінь вода не тече.',
+      'Сім раз відміряй, а раз відріж.', 'Діло майстра величає.', 'Не той друг, хто медом маже, а той, хто правду каже.',
+      'Слово — не горобець, вилетить — не впіймаєш.', 'Добре слово і залізні ворота відчиняє.', 'Очі бояться, а руки роблять.',
+      'Умілі руки не знають скуки.', 'Всякому овочу свій час.', 'Краще синиця в жмені, ніж журавель у небі.',
+      'Де згода в сімействі, там і мир, і тишина.', 'Згода будує, а незгода руйнує.', 'Наука в ліс не веде, а з лісу виводить.',
+      'Не святі горшки ліплять.', 'Хто шукає, той знаходить.', 'Гуртом і батька легше бити.', 'Без верби і калини нема України.',
+    ];
     function render() {
       const n = new Date();
-      $('t').textContent = n.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+      $('t').textContent = fmtT(n);
       $('d').textContent = n.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+      // weather + 4 days
       const w = cached();
-      $('wx').hidden = !w?.cur;
-      if (w?.cur) { const d = describe(w.cur.weather_code, !!w.cur.is_day); $('wi').textContent = d.glyph; $('wt').textContent = Math.round(w.cur.temperature_2m) + '°'; $('wd').textContent = `${w.place || ''} · ${d.text}`; }
+      if (enabled('weather') && (!w || Date.now() - (w.at || 0) > 3600e3) && Date.now() - wxTry > 600e3) { wxTry = Date.now(); refresh().then(render).catch(() => {}); }
+      $('wxW').hidden = !w?.cur;
+      if (w?.cur) {
+        const d = describe(w.cur.weather_code, !!w.cur.is_day);
+        $('wi').textContent = d.glyph; $('wt').textContent = Math.round(w.cur.temperature_2m) + '°'; $('wd').textContent = `${w.place || ''} · ${d.text}`;
+        const dl = w.daily, box = $('days'); box.innerHTML = '';
+        const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;   // the cache may be a day or two old: only days after today
+        if (dl?.time) for (let i = 0, k = 0; i < dl.time.length && k < 4; i++) {
+          if (dl.time[i] <= today) continue; k++;
+          const el = document.createElement('div'), dd = new Date(dl.time[i] + 'T12:00');
+          el.innerHTML = '<span></span><i class="nf"></i><b></b> <span></span>';
+          el.children[0].textContent = dd.toLocaleDateString(locale(), { weekday: 'short' });
+          el.children[1].textContent = describe(dl.weather_code[i], true).glyph;
+          el.children[2].textContent = Math.round(dl.temperature_2m_max[i]) + '°';
+          el.children[3].textContent = Math.round(dl.temperature_2m_min[i]) + '°';
+          box.append(el);
+        }
+        box.hidden = !box.children.length;
+      }
+      // month calendar (Monday first), dots on days with events
+      const y = n.getFullYear(), mo = n.getMonth();
+      $('calH').textContent = n.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+      const evDays = new Set(evItems().map(e => new Date(e.s).toDateString()));
+      const cal = $('cal'); cal.innerHTML = '';
+      for (let i = 0; i < 7; i++) { const h = document.createElement('div'); h.className = 'hd'; h.textContent = new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'short' }).slice(0, 2); cal.append(h); }
+      const first = new Date(y, mo, 1), start = new Date(y, mo, 1 - ((first.getDay() + 6) % 7));
+      const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(y, mo + 1, 0).getDate()) / 7);
+      for (let i = 0; i < weeks * 7; i++) {
+        const dd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), c = document.createElement('div');
+        c.className = 'd' + (dd.getMonth() !== mo ? ' out' : '') + (dd.getDay() === 0 || dd.getDay() === 6 ? ' we' : '') + (dd.toDateString() === n.toDateString() ? ' today' : '') + (evDays.has(dd.toDateString()) ? ' ev' : '');
+        c.textContent = dd.getDate(); cal.append(c);
+      }
+      // upcoming events
       const now = Date.now();
-      const items = [...(js('valo.reminders') || []).map(r => ({ s: r.at, t: r.text })), ...((js('valo.ics')?.events) || [])].filter(e => e.s >= now - 3600e3).sort((a, b) => a.s - b.s).slice(0, 4);
-      $('evw').hidden = !items.length; $('ev').innerHTML = '';
+      const items = evItems().filter(e => e.s >= now - 3600e3).sort((a, b) => a.s - b.s).slice(0, 4);
+      $('evW').hidden = !items.length; $('ev').innerHTML = '';
       for (const e of items) {
         const d = new Date(e.s), r = document.createElement('div'); r.className = 'ev'; r.innerHTML = '<b></b><span></span>';
-        r.querySelector('b').textContent = (d.toDateString() === n.toDateString() ? '' : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+        r.querySelector('b').textContent = (d.toDateString() === n.toDateString() ? '' : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) + ' ') + fmtT(d);
         r.querySelector('span').textContent = e.t || ''; $('ev').append(r);
       }
+      // progress of the day, week, month, year
+      const dayStart = new Date(y, mo, n.getDate()), wkStart = new Date(y, mo, n.getDate() - ((n.getDay() + 6) % 7));
+      const parts = [['День', (n - dayStart) / 864e5], ['Тиждень', (n - wkStart) / (7 * 864e5)],
+                     ['Місяць', (n - first) / (new Date(y, mo + 1, 1) - first)], ['Рік', (n - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1))]];
+      $('prog').innerHTML = '';
+      for (const [t, v] of parts) {
+        const r = document.createElement('div'); r.className = 'pr'; r.innerHTML = '<span></span><div><i></i></div><b></b>';
+        r.querySelector('span').textContent = t; r.querySelector('i').style.width = (v * 100).toFixed(1) + '%'; r.querySelector('b').textContent = Math.floor(v * 100) + '%';
+        $('prog').append(r);
+      }
+      // world clocks (same list as the control center: valo.clocks = [[name, IANA zone], ...])
+      const cl = (js('valo.clocks') || []).filter(c => Array.isArray(c) && c[1]).slice(0, 5);
+      $('wcW').hidden = !cl.length; $('wc').innerHTML = '';
+      for (const [name, tz] of cl) {
+        try {
+          const r = document.createElement('div'); r.className = 'wc'; r.innerHTML = '<span></span><span><b></b><small></small></span>';
+          const there = new Date(n.toLocaleString('en-US', { timeZone: tz })), diff = Math.round((there - new Date(n.toLocaleString('en-US'))) / 36e5);
+          r.children[0].textContent = name;
+          r.querySelector('b').textContent = n.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', timeZone: tz });
+          r.querySelector('small').textContent = diff ? (diff > 0 ? '+' : '') + diff + ' год' : 'тут';
+          $('wc').append(r);
+        } catch { }
+      }
       const note = (localStorage.getItem('valo.notes') || '').trim();
-      $('nw').hidden = !note; $('note').textContent = note;
+      $('nW').hidden = !note; $('note').textContent = note;
+      const doy = Math.floor((n - new Date(y, 0, 1)) / 864e5);
+      $('qt').textContent = PROVERBS[doy % PROVERBS.length];
+      fit();
     }
-    window.addEventListener('storage', e => { if (e.key === 'valo.prefs') vis(); if (/valo\.(weather|notes|reminders|ics)/.test(e.key)) render(); });
+
+    // ---------- music, system, battery, network (Zebar providers)
+    let artKey = '', wxTry = 0;
+    async function loadArt(key) {
+      let r = null;
+      try { const o = await zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-cc.ps1', '-Action', 'art']); r = JSON.parse((o.stdout || '').trim() || 'null'); } catch { }
+      if (key !== artKey) return;
+      const a = $('art');
+      if (r?.art) { a.style.backgroundImage = `url(data:image/png;base64,${r.art})`; a.classList.add('img'); }
+      else { a.style.backgroundImage = ''; a.classList.remove('img'); }
+    }
+    $('mPrev').onclick = () => providers.outputMap.media?.previous();
+    $('mNext').onclick = () => providers.outputMap.media?.next();
+    $('mPlay').onclick = () => providers.outputMap.media?.togglePlayPause();
+    $('sysW').onclick = () => zebar.shellExec('powershell', [...PS, '-Command', 'Start-Process taskmgr']).catch(() => {});
+    const ring = (id, v, hot) => { const el = $(id); const p = Math.max(0, Math.min(100, Math.round(v))); el.style.setProperty('--p', p); el.classList.toggle('hot', !!hot); el.querySelector('b').textContent = p + '%'; };
+    const rate = b => { const v = Number(b?.bytes ?? b ?? 0) * 8; return v >= 1e9 ? (v / 1e9).toFixed(1) + ' Гбіт/с' : v >= 1e6 ? (v / 1e6).toFixed(1) + ' Мбіт/с' : Math.round(v / 1e3) + ' кбіт/с'; };
+    function renderProv() {
+      const o = providers.outputMap;
+      const before = $('muW').hidden + '|' + $('batW').hidden + '|' + $('netW').hidden;
+      // music
+      const m = o.media?.session ?? o.media?.currentSession;
+      $('muW').hidden = !m || !(m.title || m.artist);
+      if (m && (m.title || m.artist)) {
+        $('mTitle').textContent = m.title || 'Без назви';
+        $('mArtist').textContent = [m.artist, m.albumTitle].filter(Boolean).join(' · ');
+        $('mPlay').textContent = G(m.isPlaying ? 0xF03E4 : 0xF040A);
+        $('eq').classList.toggle('off', !m.isPlaying);
+        const len = (m.endTime ?? 0) - (m.startTime ?? 0);
+        $('mProg').style.width = len > 0 ? Math.min(100, (m.position / len) * 100) + '%' : '0';
+        const key = (m.title || '') + '|' + (m.artist || '');
+        if (key !== artKey) { artKey = key; loadArt(key); }
+      }
+      // system: CPU, RAM, system disk, temperature (helper event, when the control center asked for it) or swap
+      if (o.cpu) ring('rCpu', o.cpu.usage, o.cpu.usage > 85);
+      if (o.memory) ring('rRam', o.memory.usage, o.memory.usage > 85);
+      const disks = o.disk?.disks || [];
+      const sd = disks.find(d => /^C:/i.test(d.mountPoint || '')) || disks[0];
+      if (sd) {
+        const tot = Number(sd.totalSpace?.bytes ?? 0), av = Number(sd.availableSpace?.bytes ?? 0);
+        if (tot) ring('rDisk', (1 - av / tot) * 100, av / tot < .1);
+        $('rDiskN').textContent = 'Диск ' + String(sd.mountPoint || 'C:').replace(/\\$/, '');
+      }
+      const sys = js('valo.ev.sys');
+      if (sys?.temp && Date.now() - (sys.ts || 0) < 120e3) { ring('rGpu', sys.temp, sys.temp > 85); $('rGpu').querySelector('b').textContent = Math.round(sys.temp) + '°'; $('rGpu').nextElementSibling.textContent = 'Темп.'; }
+      else if (o.memory?.totalSwap) { ring('rGpu', (o.memory.usedSwap / o.memory.totalSwap) * 100); $('rGpu').nextElementSibling.textContent = 'Підкачка'; }
+      // battery
+      const b = o.battery;
+      $('batW').hidden = !(b && b.chargePercent != null);
+      if (b && b.chargePercent != null) {
+        const p = Math.round(b.chargePercent);
+        $('batIc').textContent = b.isCharging ? G(0xF0084) : G(p >= 95 ? 0xF0079 : 0xF007A + Math.max(0, Math.min(8, Math.round(p / 10) - 1)));
+        $('batP').textContent = p + '%';
+        const mins = s => { const h = Math.floor(s / 3600), mm = Math.round((s % 3600) / 60); return h ? `${h} год ${mm} хв` : `${mm} хв`; };
+        $('batS').textContent = b.isCharging ? (b.timeTillFull ? 'до повного ~' + mins(b.timeTillFull / 1000) : 'заряджається') : (b.timeTillEmpty ? 'залишилось ~' + mins(b.timeTillEmpty / 1000) : 'від батареї');
+      }
+      // network
+      const nw = o.network;
+      $('netW').hidden = !nw;
+      if (nw) {
+        $('netName').textContent = nw.defaultGateway?.ssid || nw.defaultInterface?.friendlyName || '';
+        $('netDn').textContent = rate(nw.traffic?.received); $('netUp').textContent = rate(nw.traffic?.transmitted);
+      }
+      if (before !== $('muW').hidden + '|' + $('batW').hidden + '|' + $('netW').hidden) fit();
+    }
+    providers.onOutput(renderProv);
+
+    window.addEventListener('storage', e => {
+      if (e.key === 'valo.prefs') vis();
+      if (/valo\.(weather|notes|reminders|ics|clocks|lang)/.test(e.key)) render();
+    });
+    window.addEventListener('resize', fit);
     render(); setInterval(render, 15000); vis();
   </script>
 </body>

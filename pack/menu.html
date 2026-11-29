@@ -194,6 +194,8 @@
   .sub input[type=text] { flex: 1; min-width: 120px; user-select: text; }
   .sub button { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 6px; background: var(--chip-hi); color: var(--text); font-size: 12px; }
   .sub button:hover { color: var(--pink); }
+  .sub.dw label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--chip-hi); cursor: pointer; }
+  .sub.dw input { accent-color: var(--pink); }
   .sub label { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
   .sub .note { font-size: 11px; color: var(--muted); width: 100%; }
   .mcard { background: var(--chip); border-radius: var(--chipRadius); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -642,7 +644,7 @@
       ['dlSort', false, 'Розкладати «Завантаження» по папках', 'Фото, Документи, Архіви, Інсталятори, Відео, Музика…'],
       ['dlClean', false, 'Старі інсталятори в кошик', 'з «Завантаження\\Інсталятори», старші за 30 днів'],
       ['deskIcons', false, 'Значки на робочому столі', 'ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)'],
-      ['deskWidgets', false, 'Віджети на робочому столі', 'годинник, погода, нотатка й календар поверх шпалер'],
+      ['deskWidgets', false, 'Віджети на робочому столі', 'годинник, музика, погода, система, календар та інші — вибери нижче'],
       ['modesOn', true, 'Режими (Робота, Ігри, Відпочинок, В дорозі)', 'рядок у центрі керування, авто за Wi‑Fi'],
       ['console', true, 'Консоль — Win+Shift+G або кнопка Xbox', 'повноекранна бібліотека ігор для геймпада й телевізора'],
     ];
@@ -676,6 +678,20 @@
           const s = document.createElement('div'); s.className = 'sub';
           s.innerHTML = '<span class="note">Для кирилиці потрібна українська мова розпізнавання тексту (Параметри → Час і мова → Мова → Українська → Розпізнавання тексту).</span><button id="ocrLang">Відкрити мовні параметри</button>';
           box.append(s); s.querySelector('button').onclick = () => openTarget('ms-settings:regionlanguage');
+        }
+        if (k === 'deskWidgets') {
+          // which desktop widgets show (desk.html reads prefs.deskW; defaults must match DEF there)
+          const DW = [['clock', 1, 'Годинник'], ['music', 1, 'Музика'], ['weather', 1, 'Погода'], ['sys', 1, 'Система'], ['battery', 0, 'Батарея'], ['net', 0, 'Мережа'],
+                      ['cal', 1, 'Календар'], ['events', 1, 'Найближче'], ['prog', 1, 'Прогрес'], ['clocks', 1, 'Світовий час'], ['note', 1, 'Нотатка'], ['quote', 0, "Прислів'я дня"]];
+          const s = document.createElement('div'); s.className = 'sub dw';
+          const cur = p.deskW || {};
+          for (const [id, def, t] of DW) {
+            const l = document.createElement('label'); l.innerHTML = '<input type="checkbox" /> <span></span>';
+            l.querySelector('span').textContent = t; const cb = l.querySelector('input'); cb.checked = cur[id] ?? !!def;
+            cb.onchange = () => { setP({ deskW: { ...(P().deskW || {}), [id]: cb.checked }, ...(cb.checked ? { deskWidgets: true } : {}) }); if (cb.checked) renderFeats(); };
+            s.append(l);
+          }
+          box.append(s);
         }
         if (k === 'dlSort' && p.dlSort) {
           const s = document.createElement('div'); s.className = 'sub';
