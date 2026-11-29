@@ -221,7 +221,7 @@
 
     // ---------- visibility + window size: the window shrinks to the widgets that are shown (right edge stays put)
     $('g').style.maxHeight = Math.max(400, screen.availHeight - 110) + 'px';   // fixed: the window's own height follows the widgets
-    let shown = null, lastSize = '';
+    let shown = null, lastSize = '', anchorRight = null;
     // Win+D / «Показати робочий стіл» puts the desktop above bottom-most windows: the helper says so (valo.ev.desktop) and the widgets lift
     let lifted = false;
     async function lift(on) {
@@ -246,10 +246,13 @@
         if (key === lastSize) return;
         try {
           // keep the right edge where the preset put it: x = old right edge - new width
-          const pos = await win.outerPosition(), size = await win.outerSize(), sf = await win.scaleFactor();
-          const right = pos.x + size.width;
+          // the right edge is fixed: the preset's place (screen right - 30 px). Re-reading it from the window each time let it
+          // creep left with every resize (setSize sets the inner size, outerSize also counts an invisible frame)
+          const pos = await win.outerPosition(), size = await win.outerSize(), inner = await win.innerSize(), sf = await win.scaleFactor();
+          if (anchorRight == null) anchorRight = Math.round((window.screen.width - 30) * sf);
+          const frame = Math.max(0, size.width - inner.width);
           await win.setSize({ type: 'Physical', width: Math.round(w * sf), height: Math.round(h * sf) });
-          await win.setPosition({ type: 'Physical', x: Math.round(right - w * sf), y: pos.y });
+          await win.setPosition({ type: 'Physical', x: Math.round(anchorRight - w * sf - frame), y: pos.y });
           $('g').style.right = '6px';
           lastSize = key;
         } catch (e) { lastSize = key; log('fit failed: ' + e); }
