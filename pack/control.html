@@ -410,6 +410,13 @@
       if (r?.art) { a.style.backgroundImage = `url(data:image/png;base64,${r.art})`; a.classList.add('img'); }
       else { a.style.backgroundImage = ''; a.classList.remove('img'); }
     }
+    const tl = { sig: '', pos: 0, at: 0, len: 0, playing: false };
+    function drawProg() {
+      let pos = tl.pos + (tl.playing ? (Date.now() - tl.at) / 1000 : 0);
+      if (tl.len > 0) pos = Math.min(pos, tl.len);
+      $('mProg').style.width = tl.len > 0 ? Math.min(100, Math.max(0, pos / tl.len * 100)) + '%' : '0';
+    }
+    setInterval(() => { if (visible && !$('media').hidden) drawProg(); }, 1000);
     $('mPrev').onclick = () => providers.outputMap.media?.previous();
     $('mNext').onclick = () => providers.outputMap.media?.next();
     $('mPlay').onclick = () => providers.outputMap.media?.togglePlayPause();
@@ -438,8 +445,15 @@
         $('mTitle').textContent = m.title || 'Без назви';
         $('mArtist').textContent = [m.artist, m.albumTitle].filter(Boolean).join(' · ');
         $('mPlay').textContent = G(m.isPlaying ? 0xF03E4 : 0xF040A);
+        // browsers report the position only at track start / pause / seek: count on from Windows' report time (valo-cc.ps1 -Action timeline)
         const len = (m.endTime ?? 0) - (m.startTime ?? 0);
-        $('mProg').style.width = len > 0 ? Math.min(100, (m.position / len) * 100) + '%' : '0';
+        const sig = (m.title || '') + '|' + (m.artist || '') + '|' + !!m.isPlaying + '|' + Math.round(m.position || 0);
+        if (sig !== tl.sig) {
+          tl.sig = sig; tl.pos = m.position || 0; tl.at = Date.now(); tl.len = len;
+          if (visible) cc('-Action', 'timeline').then(r => { if (r?.ok && sig === tl.sig) { tl.pos = (r.pos || 0) - (r.start || 0); tl.at = r.at || Date.now(); if (r.end > r.start) tl.len = r.end - r.start; drawProg(); } });
+        }
+        tl.playing = !!m.isPlaying; tl.len = len || tl.len;
+        drawProg();
         const key = (m.title || '') + '|' + (m.artist || '');
         if (key !== artKey && visible) { artKey = key; loadArt(key); }
       }

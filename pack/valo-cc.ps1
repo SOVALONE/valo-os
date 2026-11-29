@@ -4,6 +4,7 @@
 #   -Action bright -Value 0..100
 #   -Action connect -Ssid <name>       (only networks with a saved profile; others open the Windows flyout)
 #   -Action art                        -> {"title":..,"art":base64|null}
+#   -Action timeline                   -> {pos,start,end (s), at (ms, when pos was true), playing}
 param([string]$Action = 'state', [string]$Kind, [int]$On = 1, [int]$Value = 50, [string]$Ssid)
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -66,6 +67,16 @@ switch ($Action) {
     'connect' {
         $out = netsh wlan connect name="$Ssid" 2>&1 | Out-String
         Out-Json @{ ok = ($LASTEXITCODE -eq 0); msg = $out.Trim() }
+    }
+    'timeline' {
+        # browsers report the position only when a track starts / pauses / seeks: the reader adds the time since LastUpdatedTime
+        $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+        $mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
+        $s = if ($mgr) { $mgr.GetCurrentSession() }
+        if (-not $s) { Out-Json @{ ok = $false }; break }
+        $tl = $s.GetTimelineProperties()
+        Out-Json @{ ok = $true; pos = $tl.Position.TotalSeconds; start = $tl.StartTime.TotalSeconds; end = $tl.EndTime.TotalSeconds
+                    at = $tl.LastUpdatedTime.ToUnixTimeMilliseconds(); playing = ("$($s.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') }
     }
     'art' {
         $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]

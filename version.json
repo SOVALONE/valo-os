@@ -1,8 +1,9 @@
 {
-    "version":  "1.17.1",
+    "version":  "1.17.2",
     "date":  "2026-11-29",
     "notes":  [
-                  "Шпалери Пульс: точки більше не збиваються до країв екрана від басів"
+                  "Музика: смужка прогресу і час треку тепер рухаються (браузери повідомляють позицію лише на початку пісні — valo рахує далі сам)",
+                  "Те саме в центрі керування"
               ],
     "files":  [
                   {
@@ -15,11 +16,11 @@
                   },
                   {
                       "path":  "pack/control.html",
-                      "sha256":  "3aecf3c19393bf3888be86144eb9898fd3ff28d9ecfaac16cd6e66ea75d00cda"
+                      "sha256":  "48c17ec1e61a2fde262a4efb488893e346348e5550d35621f38115a0816fed3b"
                   },
                   {
                       "path":  "pack/desk.html",
-                      "sha256":  "acc914ad404aec244d070ade71e7adb834772ced4e0f7224241337a580decd42"
+                      "sha256":  "0072d95b035dbd8c827faf990814c5ad579e5a634336421c8cfd51107a01cf2f"
                   },
                   {
                       "path":  "pack/dock.html",
@@ -75,7 +76,7 @@
                   },
                   {
                       "path":  "pack/valo-cc.ps1",
-                      "sha256":  "2670a6715eb2301415f8e63e563a2dc4228381ceee9b0a5e1ef3a5adeb7f2066"
+                      "sha256":  "13efd05d8adc47fe4fd676823375f8d0b56b1896e3cddc8e756c1d39867a2464"
                   },
                   {
                       "path":  "pack/valo-cmd.ps1",
@@ -231,7 +232,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "20ccf265edac53099bf44ebcfdcadc90c346553a10be54dec688303990e59b2e"
+                      "sha256":  "207b2b9297b06271a37094f2fcbf555c6c1847f621918c1087286beefae7392b"
                   },
                   {
                       "path":  "pack/weather.js",
