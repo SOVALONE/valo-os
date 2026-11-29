@@ -404,23 +404,24 @@
         const cx = W / 2, cy = H / 2, link = (165 + 110 * A.sl) * S, mx = mouse.x * W, my = mouse.y * H;
         for (const p of pts) {
           p.e += (band(p.b) - p.e) * 0.35;
-          const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1, push = A.sb * 120 * S;
-          p.x += (p.vx + dx / d * push) * dt; p.y += (p.vy + dy / d * push) * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
           if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx); } if (p.x > W) { p.x = W; p.vx = -Math.abs(p.vx); }
           if (p.y < 0) { p.y = 0; p.vy = Math.abs(p.vy); } if (p.y > H) { p.y = H; p.vy = -Math.abs(p.vy); }
         }
+        // the bass only shifts where the dots are drawn (outwards from the centre), the dots themselves stay where they were
+        for (const p of pts) { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1, off = (A.sb * 60 + p.e * 18) * S * Math.min(1, d / (M * 0.3)); p.dx = p.x + dx / d * off; p.dy = p.y + dy / d * off; }
         ctx.lineWidth = 1 * S;
         for (let i = 0; i < pts.length; i++) {
           const a = pts[i];
           for (let j = i + 1; j < pts.length; j++) {
-            const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < link) { ctx.strokeStyle = rgba(P.dots, (1 - d / link) * (0.22 + 0.55 * Math.max(a.e, b.e))); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+            const b = pts[j], d = Math.hypot(a.dx - b.dx, a.dy - b.dy);
+            if (d < link) { ctx.strokeStyle = rgba(P.dots, (1 - d / link) * (0.22 + 0.55 * Math.max(a.e, b.e))); ctx.beginPath(); ctx.moveTo(a.dx, a.dy); ctx.lineTo(b.dx, b.dy); ctx.stroke(); }
           }
-          if (P.parallax) { const d = Math.hypot(a.x - mx, a.y - my); if (d < link * 1.3) { ctx.strokeStyle = rgba(P.dots, (1 - d / (link * 1.3)) * 0.3); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.stroke(); } }
+          if (P.parallax) { const d = Math.hypot(a.dx - mx, a.dy - my); if (d < link * 1.3) { ctx.strokeStyle = rgba(P.dots, (1 - d / (link * 1.3)) * 0.3); ctx.beginPath(); ctx.moveTo(a.dx, a.dy); ctx.lineTo(mx, my); ctx.stroke(); } }
         }
         for (const p of pts) {
-          dotGlow(p.x, p.y, (8 + 26 * p.e) * S, 0.35 * p.e);
-          ctx.fillStyle = rgba(P.dots, 0.6 + 0.4 * Math.min(1, p.e * 2)); ctx.beginPath(); ctx.arc(p.x, p.y, p.r * S * (1 + p.e * 2.4), 0, 6.3); ctx.fill();
+          dotGlow(p.dx, p.dy, (8 + 26 * p.e) * S, 0.35 * p.e);
+          ctx.fillStyle = rgba(P.dots, 0.6 + 0.4 * Math.min(1, p.e * 2)); ctx.beginPath(); ctx.arc(p.dx, p.dy, p.r * S * (1 + p.e * 2.4), 0, 6.3); ctx.fill();
         }
       },
     };

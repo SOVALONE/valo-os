@@ -1,13 +1,8 @@
 {
-    "version":  "1.17.0",
+    "version":  "1.17.1",
     "date":  "2026-11-29",
     "notes":  [
-                  "Віджети більше не ховаються від Win+D / «Показати робочий стіл»",
-                  "Віджети: вигляд «Скляні пластинки» (і «Суцільні», «Без фону»)",
-                  "Музика: обкладинка пісні, розмитий фон з її кольором, час треку, більші кнопки",
-                  "Обкладинка тепер підвантажується і в центрі керування",
-                  "Нові живі шпалери Пульс, Орбіта, Поле — точки реагують на музику й системні звуки",
-                  "Кольори цих шпалер (верх, низ, точки) змінюються в меню"
+                  "Шпалери Пульс: точки більше не збиваються до країв екрана від басів"
               ],
     "files":  [
                   {
@@ -56,7 +51,7 @@
                   },
                   {
                       "path":  "pack/saver-scene.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "pack/search.js",
@@ -236,7 +231,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "00b1c5d20eb74800ccbcb8b23d85c204c595d1e849a21fc006f37ed1b625a13a"
+                      "sha256":  "20ccf265edac53099bf44ebcfdcadc90c346553a10be54dec688303990e59b2e"
                   },
                   {
                       "path":  "pack/weather.js",
@@ -268,7 +263,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-field/lock.png",
-                      "sha256":  "8036d80591f91b456137d497e08b3577e29f6f098f1cb254be2892bf056fbe9d"
+                      "sha256":  "fbb9318f44ce4d3a0164bce8acd71f735807a1192f7fee8718094e3e322cd04e"
                   },
                   {
                       "path":  "wallpapers/valo-field/theme.js",
@@ -276,11 +271,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-field/thumbnail.png",
-                      "sha256":  "df177fd17941467a43c6bc2cde9df0a2780bcf92a3c1033fddcf414a1682839c"
+                      "sha256":  "2c8ddb2aa6e516074833ed53e329e99e5fd6fe3d7b9cb0378acb8b525dd742c1"
                   },
                   {
                       "path":  "wallpapers/valo-field/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-graphite/index.html",
@@ -296,7 +291,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-graphite/lock.png",
-                      "sha256":  "0737c03904b9476fdff015cef1a30a2bb95aeda67c39597633c0359ec84fd3d1"
+                      "sha256":  "8081ef3b680cbd26ac85f0f898d49e9b05b968c381fcfaf56170c86f84e4fb8a"
                   },
                   {
                       "path":  "wallpapers/valo-graphite/theme.js",
@@ -304,11 +299,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-graphite/thumbnail.png",
-                      "sha256":  "f99a8dc299993c59c335f79b7ed3dd170130c6b5605f0744a29596af2279aba8"
+                      "sha256":  "262ee7fb5f6dd2faf8acf79588bcc82148f78797a09328dd411d020c6a6298ed"
                   },
                   {
                       "path":  "wallpapers/valo-graphite/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-latte/index.html",
@@ -324,7 +319,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-latte/lock.png",
-                      "sha256":  "ddbf279ae5d6379311c695e81c887fc810df2b489f549739a311d335c697b580"
+                      "sha256":  "7bb9fe23c9ee16af781ac16d7a73fa9cc62c44097ccbe8181122550c66fcfc60"
                   },
                   {
                       "path":  "wallpapers/valo-latte/theme.js",
@@ -332,11 +327,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-latte/thumbnail.png",
-                      "sha256":  "deeeef189d9daa82920f4a26ecbdb8c9ec48d4f05ae4ed8e2a1f63eccaf40a9e"
+                      "sha256":  "3446d87e9e3642521b674667e76e192d151e2ef8dbb004e1049643a10722fae2"
                   },
                   {
                       "path":  "wallpapers/valo-latte/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-matcha/index.html",
@@ -352,7 +347,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-matcha/lock.png",
-                      "sha256":  "1561e04a528da68409c0bc9ed4cede2588e9737ff3729d5e9ff8c585b1f3b9c4"
+                      "sha256":  "44233e84def8601b13c4c5670b9935aed47edb8706f1c0e16481650a212ff9b1"
                   },
                   {
                       "path":  "wallpapers/valo-matcha/theme.js",
@@ -360,11 +355,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-matcha/thumbnail.png",
-                      "sha256":  "4655185d3a81a95c093c017c42ee7d35af4fb88d2639b3a09fed55515bb45ce6"
+                      "sha256":  "a6bf39fecc02110ed4c28b190078bd75c70ab6a13ac26534adf280f797f26ef1"
                   },
                   {
                       "path":  "wallpapers/valo-matcha/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-night/index.html",
@@ -380,7 +375,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-night/lock.png",
-                      "sha256":  "9ae23aadc08f34cdb06a20d0a7ec1bd6a24b4da54697527b1fab31eec3f23c7d"
+                      "sha256":  "77b47f455ef6aa7be502a1f16c44aeca75e1c0b9a09a2b1a2b45be065c6a5b26"
                   },
                   {
                       "path":  "wallpapers/valo-night/theme.js",
@@ -388,11 +383,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-night/thumbnail.png",
-                      "sha256":  "f585e656712b00cb407455e35c9a24dcc7129aa6602f154b07ee53ef2cf48763"
+                      "sha256":  "a6297f2805d6e637bbb78011869d2f2c5c994d7c04c4520b77151abb9b7b670f"
                   },
                   {
                       "path":  "wallpapers/valo-night/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-orbit/index.html",
@@ -408,7 +403,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-orbit/lock.png",
-                      "sha256":  "3fada0e3d0630fac3df194d8b044d877b3ad1e399793b60f32e958da73ba4826"
+                      "sha256":  "a91d7e3d2d0b13dcf3cd6ad9c896c4d3d691d23bb176010cef8e6ae4fda3a032"
                   },
                   {
                       "path":  "wallpapers/valo-orbit/theme.js",
@@ -416,11 +411,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-orbit/thumbnail.png",
-                      "sha256":  "9959609ad283230e0315e78eba2da89e6bab62c5abd3205bb1091e27cd52acdf"
+                      "sha256":  "ffd8a004ee728acf90c6a5531f1460ab8d1bed0f4fda18d309d8d81c54405823"
                   },
                   {
                       "path":  "wallpapers/valo-orbit/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-pulse/index.html",
@@ -436,7 +431,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-pulse/lock.png",
-                      "sha256":  "ec69f750cc042bea9c9d8638226852d270dcfaf92bb6fec9d5841678ce823b7e"
+                      "sha256":  "16070862d6c0c7ade1e54a55d95e4fbf85a700d09635f142642d4ed3d754b018"
                   },
                   {
                       "path":  "wallpapers/valo-pulse/theme.js",
@@ -444,11 +439,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-pulse/thumbnail.png",
-                      "sha256":  "69095dfca4edcffc41c20a3be6125957dd4ce02dd731fce6a0328b79cc78f389"
+                      "sha256":  "2783a9a28b568fe08c3e6c24f291555bfe9ab7603a15b87fad84fa3186e97c5c"
                   },
                   {
                       "path":  "wallpapers/valo-pulse/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-sakura/index.html",
@@ -464,7 +459,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-sakura/lock.png",
-                      "sha256":  "27f427319d35d0f6ef616b39cb0e0aa0307ec47619dcfd6d7d26a25185d8bf19"
+                      "sha256":  "06762dbe9869ad250c18dbb57fbcfb788fb6fd440762b3eb7b5eea7ad7b7b74d"
                   },
                   {
                       "path":  "wallpapers/valo-sakura/theme.js",
@@ -472,11 +467,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-sakura/thumbnail.png",
-                      "sha256":  "20c38857022bea50265eab8a305a07ac1095f8d09405f5bd1d6c8929a4c82950"
+                      "sha256":  "8905dd0e8ae86af88daea9be51bbd318ec676e8a755fe7a26d59fe568d2ec32f"
                   },
                   {
                       "path":  "wallpapers/valo-sakura/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
                       "path":  "wallpapers/valo-sunset/index.html",
@@ -492,7 +487,7 @@
                   },
                   {
                       "path":  "wallpapers/valo-sunset/lock.png",
-                      "sha256":  "0bc5872c6a9773f51e779dc471837e37b9f2bf24ff7e53e5bd0f434edce2425d"
+                      "sha256":  "5f37e9d6600443af6cd20951ade6c93eadba10147cf48ec24bac90a921e1708e"
                   },
                   {
                       "path":  "wallpapers/valo-sunset/theme.js",
@@ -500,11 +495,11 @@
                   },
                   {
                       "path":  "wallpapers/valo-sunset/thumbnail.png",
-                      "sha256":  "1776ab61f8b88ff2d6ab45093b4686a7d73282953bc1a81154a49c090d7be487"
+                      "sha256":  "063ce9ee8389020abf6e2db5ec53c98766589c175905e75d0ff2fc13b1b01393"
                   },
                   {
                       "path":  "wallpapers/valo-sunset/wallpaper.js",
-                      "sha256":  "bbd80b7d0034b9132454512c7849ffcb871ac87fe287b5ccd75f8b9a9f06bb89"
+                      "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   }
               ]
 }
