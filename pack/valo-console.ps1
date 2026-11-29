@@ -2,7 +2,8 @@
 #   -List          -> {"games":[{key,name,src,cover,last}]}   Steam, Epic, GOG and installed «Ігри valo»; covers are small cached JPEGs (data URIs)
 #   -Hero <key>    -> {"img":data-uri|null,"logo":png data-uri|null}   the wide background picture and the logo of a game (Steam)
 #   -Launch <key>  -> {"ok":true|false}
-param([switch]$List, [string]$Hero, [string]$Launch)
+#   -Wall          -> {"img":data-uri|null}   a still of the current desktop wallpaper: the console's backdrop when no game art is shown
+param([switch]$List, [string]$Hero, [string]$Launch, [switch]$Wall)
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 function Out-Json($o) { [Console]::Out.Write((ConvertTo-Json -InputObject $o -Compress -Depth 5)) }
@@ -111,6 +112,15 @@ elseif ($Hero) {
         if ($lp -and (Test-Path $lp) -and (Get-Item $lp).Length -lt 600KB) { $logo = 'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($lp)) }
     }
     Out-Json @{ img = $img; logo = $logo }
+}
+elseif ($Wall) {
+    # the valo live wallpaper last picked (its still picture), else the Windows desktop picture
+    $src = $null
+    $last = Get-Content "$env:TEMP\valo-wallpaper.log" | Select-String 'setwp (\S+)' | Select-Object -Last 1
+    if ($last) { $f = Join-Path $env:LOCALAPPDATA ("Lively Wallpaper\Library\wallpapers\valo-" + $last.Matches[0].Groups[1].Value + '\lock.png'); if (Test-Path $f) { $src = $f } }
+    if (-not $src) { $f = "$env:APPDATA\Microsoft\Windows\Themes\TranscodedWallpaper"; if (Test-Path $f) { $src = $f } }
+    $img = $null; if ($src) { $img = Thumb $src ('wall-' + (Get-Item $src).LastWriteTime.Ticks + '-' + (Split-Path (Split-Path $src) -Leaf)) 1600 0 80 }
+    Out-Json @{ img = $img }
 }
 elseif ($Launch) {
     $ok = $true

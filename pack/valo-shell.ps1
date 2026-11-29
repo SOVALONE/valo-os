@@ -381,6 +381,16 @@ public static class ValoShell {
         return res.Length > 0 ? res.Trim() : null;
     }
 
+    // ---- the bar belongs at the very top. Windows 26300 may put its (hidden) taskbar on the top edge, and it still reserves
+    // its strip there; Zebar then docks the bar below that empty strip. While valo hides the taskbar, move the bar back to the edge.
+    public static string EnsureBarTop() {
+        IntPtr bar = FindWindow("Tauri Window", "Zebar - quill / bar");
+        RECT b; if (bar == IntPtr.Zero || !IsWindowVisible(bar) || !GetWindowRect(bar, out b)) return null;
+        if (b.t <= 0 || b.t > 120 || TaskbarVisible()) return null;
+        SetWindowPos(bar, IntPtr.Zero, b.l, 0, 0, 0, 0x0015);   // NOSIZE | NOZORDER | NOACTIVATE
+        return "moved from y=" + b.t;
+    }
+
     // ---- recycle bin
     [StructLayout(LayoutKind.Sequential)] struct RBINFO { public int cbSize; public long size; public long items; }
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHQueryRecycleBin(string root, ref RBINFO q);
@@ -758,6 +768,7 @@ while ($true) {
     if ($hideTaskbar -and ($tick % 5 -eq 0) -and [ValoShell]::TaskbarVisible()) { [ValoShell]::HideTaskbar(); Log 'taskbar hidden' }
     if ($hideTaskbar -and ($tick % 10 -eq 0) -and [ValoShell]::EnsureAutoHide()) { Log 'auto-hide re-enabled' }
     if ($tick % 3 -eq 0) { $ab = [ValoShell]::EnsureDock(); if ($ab) { Log ('dock ' + $ab) } }
+    if ($hideTaskbar -and ($tick % 3 -eq 1)) { $bt = [ValoShell]::EnsureBarTop(); if ($bt) { Log ('bar ' + $bt) } }
     if ($tick % 3 -eq 1) { $pp = [ValoShell]::EnsurePopups(); if ($pp) { Log ('popups ' + $pp) } }
     if ($tick % 150 -eq 7) { [Backup]::Tick() }
     if ($tick % 25 -eq 0 -and [Gamma]::Warm -gt 0) { [void][Gamma]::Apply([Gamma]::Warm) }   # displays reset the ramp after sleep

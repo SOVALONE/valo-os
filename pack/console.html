@@ -381,7 +381,11 @@
     }
     const heroCache = new Map();
     let bgFlip = false, bgKey = '';
+    // without game art (other tabs, empty library) the backdrop is a still of the desktop wallpaper
+    let wallImg = null, bgCur = null;
+    ps('valo-console.ps1', '-Wall').then(o => { wallImg = o?.img || null; if (bgCur === null && wallImg) setBg(null); });
     function setBg(url) {
+      bgCur = url || null; url = url || wallImg;
       const a = $(bgFlip ? 'bg' : 'bg2'), b = $(bgFlip ? 'bg2' : 'bg');
       a.style.backgroundImage = url ? `url("${url}")` : 'none'; a.style.opacity = url ? 1 : 0; b.style.opacity = 0; bgFlip = !bgFlip;
     }

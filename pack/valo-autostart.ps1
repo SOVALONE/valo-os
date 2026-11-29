@@ -6,9 +6,10 @@ param([switch]$Register)
 $ErrorActionPreference = 'SilentlyContinue'
 $quill = $PSScriptRoot
 if ($Register) {
-    $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$quill\valo-autostart.ps1`""
+    # through a headless conhost: where Windows Terminal is the default terminal, -WindowStyle Hidden still leaves a terminal window open
+    $a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$quill\valo-autostart.ps1`""
     $t = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"; $t.Delay = 'PT20S'
-    $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
+    $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 4) -MultipleInstances IgnoreNew
     $p = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName 'valo.os — запуск' -Action $a -Trigger $t -Settings $s -Principal $p -Force -ErrorAction Stop | Out-Null
     [Console]::Out.Write('{"ok":true}'); return
@@ -24,7 +25,20 @@ if (-not (Get-Process zebar -ErrorAction SilentlyContinue) -and (Test-Path $zeba
 # valo Link only when it is installed (its Run entry exists) and not running
 $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if ($run.'valo-link' -and -not (Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*valo-link.ps1*' })) {
-    Start-Process powershell.exe -ArgumentList '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "$quill\valo-link.ps1", '--hidden'
+    Start-Process conhost.exe -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "$quill\valo-link.ps1", '--hidden'
     L 'started valo Link'
+}
+# live wallpaper: Lively sometimes comes up with an empty layout (no wallpaper at all) -> put back the last valo wallpaper
+$layout = "$env:LOCALAPPDATA\Lively Wallpaper\WallpaperLayout.json"
+$wlog = "$env:TEMP\valo-wallpaper.log"
+if ((Test-Path $layout) -and (Test-Path $wlog)) {
+    for ($i = 0; $i -lt 12 -and -not (Get-Process Lively -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 5 }
+    Start-Sleep -Seconds 10   # Lively restores its layout a few seconds after it starts
+    $last = Get-Content $wlog | Select-String 'setwp (\S+)' | Select-Object -Last 1
+    if ($last -and (Get-Process Lively -ErrorAction SilentlyContinue) -and ((Get-Content $layout -Raw).Trim() -in '', '[]')) {
+        $w = $last.Matches[0].Groups[1].Value
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$quill\valo-wallpaper.ps1" -Theme $w | Out-Null
+        L "wallpaper $w restored (Lively had none)"
+    }
 }
 L 'check done'

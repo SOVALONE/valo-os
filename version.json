@@ -1,8 +1,11 @@
 {
-    "version":  "1.19.1",
+    "version":  "1.19.2",
     "date":  "2026-11-29",
     "notes":  [
-                  "valo.os запускається після перезавантаження, навіть коли Windows пропускає програми автозапуску: завдання при вході перевіряє і запускає valo"
+                  "Панель valo знову притиснута до верху: Windows ставила свою приховану панель задач угорі й зсувала панель valo",
+                  "Консоль: на вкладках без обкладинки гри фоном стають шпалери",
+                  "Завдання автозапуску більше не відкриває вікно терміналу",
+                  "Після входу відновлюються живі шпалери, якщо Lively їх загубив"
               ],
     "files":  [
                   {
@@ -11,7 +14,7 @@
                   },
                   {
                       "path":  "pack/console.html",
-                      "sha256":  "6803cb0058e83b1965ae8ac7c76945e440968034d7176d1764f39079891d956c"
+                      "sha256":  "f23d75a6144b62e1d30976d73c8d7e3676be8efbae4658601eadf26c2d91e73b"
                   },
                   {
                       "path":  "pack/control.html",
@@ -67,7 +70,7 @@
                   },
                   {
                       "path":  "pack/valo-autostart.ps1",
-                      "sha256":  "59e67eca55ad4804bd4cf6d7d6a6869f21dafd29976c2485b76bef7df60bdfab"
+                      "sha256":  "6d2f26951887c33a791dd182991573e193f73c69ed81e92d91f4b3130f481bfe"
                   },
                   {
                       "path":  "pack/valo-backup.ps1",
@@ -87,7 +90,7 @@
                   },
                   {
                       "path":  "pack/valo-console.ps1",
-                      "sha256":  "709d7201d2a2d70fb05f514bd8a1e6f72d27461f17c97a3881b7a43ac6fce161"
+                      "sha256":  "94881f76248931047d567ea40a59a5abbedf37b9b809ac6b125d619448056f18"
                   },
                   {
                       "path":  "pack/valo-files.ps1",
@@ -159,7 +162,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "7fcdf73dcbb12e1b38b2802f2750d9e88599557bfc21fa8bc5de0c83e7c7858a"
+                      "sha256":  "0f20b7c2636e9928969fba9342db9ea85106475e6bcf82155ca16228024748a7"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -171,7 +174,7 @@
                   },
                   {
                       "path":  "pack/valo-shell.ps1",
-                      "sha256":  "a6a88530e8f307df4669c636db5a5e2439020574511349fb69270d201f4141c9"
+                      "sha256":  "e6be1112cf8948be8f8c3205c325a7ab0ae98ca5c012ecb790a357d7c5fd211b"
                   },
                   {
                       "path":  "pack/valo-snd-connect.wav",
@@ -247,7 +250,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "3ebf9975d2f708d63cc7c86738fc546b4f6ef65d14bdb506fc841c0fe64c55b6"
+                      "sha256":  "cc762d8fe67b839d80f1867259c0ef279b965532c0465f039cb14389dab7e302"
                   },
                   {
                       "path":  "pack/weather.js",

@@ -33,6 +33,7 @@ if (-not (Test-Path $fd) -and (Test-Path $vf)) {
 }
 
 # start-up safety net (1.19.1): a logon task starts Zebar if Windows skipped the Run entry (it does on some builds)
-if (-not (Get-ScheduledTask -TaskName 'valo.os — запуск' -ErrorAction SilentlyContinue)) {
+$vt = Get-ScheduledTask -TaskName 'valo.os — запуск' -ErrorAction SilentlyContinue
+if (-not $vt -or $vt.Actions[0].Execute -ne 'conhost.exe') {   # 1.19.2: the task runs through a headless conhost (no terminal window)
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'valo-autostart.ps1') -Register | Out-Null
 }
