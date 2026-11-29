@@ -1,10 +1,10 @@
 {
-    "version":  "1.16.0",
+    "version":  "1.16.1",
     "date":  "2026-11-29",
     "notes":  [
-                  "Віджети на робочому столі: музика, система, календар, батарея, мережа, прогрес дня, світовий час, прислів\u0027я дня",
-                  "Кожен віджет вмикається окремо в Налаштуваннях",
-                  "Прогноз погоди на 4 дні у віджеті погоди"
+                  "Переклад Win+Shift+Y: будь-яка мова визначається сама і перекладається на обрану в Налаштуваннях (за замовчуванням українська)",
+                  "15 мов на вибір",
+                  "Google Перекладач, запасний — MyMemory"
               ],
     "files":  [
                   {
@@ -25,7 +25,7 @@
                   },
                   {
                       "path":  "pack/dock.html",
-                      "sha256":  "a7e0fa94d160ae32515d5e87888fcdbafa18e4cb8d9f9e2c852aafa1a37f3b87"
+                      "sha256":  "e8345237742d4369f330a886d37d823965a45baa2dac7cffdcd50bd70f8e5280"
                   },
                   {
                       "path":  "pack/emoji.html",
@@ -37,11 +37,11 @@
                   },
                   {
                       "path":  "pack/i18n.js",
-                      "sha256":  "cd612b3efcf9b06ae1bd46f5e842c024ea96376bcbcf23ac3a17aa3f6c06abaa"
+                      "sha256":  "2e6dbddd0165a0979b9237f44deca49548b9f3f57687406b0526434fa93f7454"
                   },
                   {
                       "path":  "pack/menu.html",
-                      "sha256":  "43361923722b8d175bd27903a7395270c013a912760e78c9c2ef6d6558322f9c"
+                      "sha256":  "9ed5942fc48a4b6c8ee9680068cd2aee352cdef3e711a44ef454b381f9b77220"
                   },
                   {
                       "path":  "pack/profiles.js",
@@ -221,7 +221,7 @@
                   },
                   {
                       "path":  "pack/valo-ui3.cs",
-                      "sha256":  "cbaf8a5e04b7403ee3396604f7d00deed9b8011b98ade4f688f0bb6f3408e864"
+                      "sha256":  "7bdd4dc3f5d2c64067d6bdc8fa7cc26fa0aab14cef5e22263e7726e445d668b0"
                   },
                   {
                       "path":  "pack/valo-update.ps1",
@@ -233,7 +233,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "216350f6b904363777ba347dddc115183dcbdbf14c5c63b0c92807c08697626d"
+                      "sha256":  "294658cec0f180043fe53c5685b9276c2ed460ddfd8102fd19585f09ef7bbcf3"
                   },
                   {
                       "path":  "pack/weather.js",

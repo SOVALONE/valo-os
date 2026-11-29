@@ -153,6 +153,19 @@ Enter — скопіювати|Enter — copy|Enter — copiază
 Музика|Music|Muzică
 Батарея|Battery|Baterie
 годинник, музика, погода, система, календар та інші — вибери нижче|clock, music, weather, system, calendar and more — pick below|ceas, muzică, vreme, sistem, calendar și altele — alege mai jos
+перекладати на|translate into|tradu în
+українську|Ukrainian|ucraineană
+словацьку|Slovak|slovacă
+французьку|French|franceză
+іспанську|Spanish|spaniolă
+італійську|Italian|italiană
+португальську|Portuguese|portugheză
+російську|Russian|rusă
+турецьку|Turkish|turcă
+китайську|Chinese|chineză
+японську|Japanese|japoneză
+мова тексту визначається сама; текст, що вже цією мовою, — українською (або англійською)|the source language is detected automatically; text already in it goes to Ukrainian (or English)|limba textului se detectează automat; textul deja în ea — în ucraineană (sau engleză)
+будь-яка мова → обрана нижче; текст надсилається в Google Перекладач (запасний — MyMemory)|any language → the one chosen below; text is sent to Google Translate (fallback MyMemory)|orice limbă → cea aleasă mai jos; textul se trimite la Google Translate (rezervă MyMemory)
 Значки на робочому столі|Desktop icons|Pictograme pe desktop
 ярлики програм і файли поверх шпалер (вимкнено — чистий стіл)|app shortcuts and files over the wallpaper (off — a clean desktop)|scurtături și fișiere peste imaginea de fundal (oprit — desktop curat)
 Files — провідник за замовчуванням|Files — default file manager|Files — managerul de fișiere implicit

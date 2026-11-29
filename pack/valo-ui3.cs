@@ -1,15 +1,15 @@
-﻿// valo.os helper, part 3 (compiled with valo-shell.ps1 + valo-ui.cs + valo-ui2.cs). Every feature here can be switched off.
+// valo.os helper, part 3 (compiled with valo-shell.ps1 + valo-ui.cs + valo-ui2.cs). Every feature here can be switched off.
 //   Feat         - on/off flags (command: feat2 lang=1 privacy=1 net=0 ocr=1 tr=1 rec=1 dlsort=0 dlclean=0 console=1)
 //   Watch3       - keyboard layout of the active window, microphone / camera / location in use, network speed
 //   Ocr          - Win+Shift+T: select an area -> text (Windows OCR, offline) -> clipboard
-//   Translate    - Win+Shift+Y: translate the selected text (MyMemory) in a small window
+//   Translate    - Win+Shift+Y: translate the selected text (any language, auto-detected) into the chosen one, in a small window
 //   Recorder     - Win+Shift+R: record an area / the screen with FFmpeg (mp4 or gif); without FFmpeg Windows' own tool opens
 //   Downloads    - sorts Downloads into folders, optional: old installers to the recycle bin
 //   Backup       - daily copy of chosen folders to a drive (robocopy, nothing is deleted at the target)
 
 public static class Feat {
     public static volatile bool Lang = true, Privacy = true, Net = false, Ocr = true, Tr = true, Rec = true, DlSort = false, DlClean = false, ConsoleOn = true;
-    public static volatile string TrTarget = "en", RecFormat = "mp4";
+    public static volatile string TrTarget = "uk", RecFormat = "mp4";
     public static void Set(string s) {
         Lang = !s.Contains("lang=0"); Privacy = !s.Contains("privacy=0"); Net = s.Contains("net=1"); Ocr = !s.Contains("ocr=0");
         Tr = !s.Contains("tr=0"); Rec = !s.Contains("rec=0"); DlSort = s.Contains("dlsort=1"); DlClean = s.Contains("dlclean=1"); ConsoleOn = !s.Contains("console=0");
@@ -177,27 +177,85 @@ public static class Translate {
         Thread.Sleep(150);
         if (string.IsNullOrEmpty(text) || text.Trim().Length == 0) { ValoUi.Post(delegate { TextToast.Show_("Переклад", "Спершу виділіть текст, потім Win+Shift+Y.", "", 3500, null); }); return; }
         text = text.Trim(); if (text.Length > 480) text = text.Substring(0, 480);
-        string src = System.Text.RegularExpressions.Regex.IsMatch(text, "[А-Яа-яІіЇїЄєҐґ]") ? "uk" : System.Text.RegularExpressions.Regex.IsMatch(text, "[ăâîșțĂÂÎȘȚşţ]") ? "ro" : "en";
-        string dst = src == "uk" ? Feat.TrTarget : "uk";
-        if (dst == src) dst = src == "en" ? "uk" : "en";
-        string result = null;
-        try {
-            System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12;
-            using (System.Net.WebClient wc = new System.Net.WebClient()) {
-                wc.Encoding = Encoding.UTF8; wc.Headers.Add("User-Agent", "valo-os");
-                string json = wc.DownloadString("https://api.mymemory.translated.net/get?langpair=" + src + "|" + dst + "&q=" + Uri.EscapeDataString(text));
-                System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(json, "\"translatedText\":\"((?:[^\"\\\\]|\\\\.)*)\"");
-                if (m.Success) result = System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value);
-            }
-        } catch { }
-        string r = result;
+        // any language in (detected by the service) -> the language chosen in the settings; text already in it -> Ukrainian (or English when that is the target)
+        string dst = Feat.TrTarget, src = null;
+        string result = Online(text, dst, out src);
+        if (result != null && src != null && Same(src, dst)) { dst = Same(dst, "uk") ? "en" : "uk"; result = Online(text, dst, out src); }
+        if (src == null) src = "?";        string r = result;
         ValoUi.Post(delegate {
             if (r == null) { TextToast.Show_("Переклад", "Не вдалося перекласти (немає інтернету?)", "", 3500, null); return; }
             TextToast.Show_("Переклад " + src.ToUpper() + " → " + dst.ToUpper(), r, "клік — скопіювати переклад", 12000, delegate { try { WF.Clipboard.SetText(r); } catch { } });
         });
     }
+    static bool Same(string a, string b) { return a.Split('-')[0].ToLowerInvariant() == b.Split('-')[0].ToLowerInvariant(); }
+    static System.Net.WebClient Web() {
+        System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12;
+        System.Net.WebClient wc = new System.Net.WebClient(); wc.Encoding = Encoding.UTF8; wc.Headers.Add("User-Agent", "valo-os"); return wc;
+    }
+    // Google's public endpoint (sl=auto), then MyMemory (Autodetect) as the fallback; src = detected language code
+    static string Online(string text, string dst, out string src) {
+        src = null;
+        try {
+            using (System.Net.WebClient wc = Web()) {
+                object j = MiniJson.Parse(wc.DownloadString("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + dst + "&dt=t&q=" + Uri.EscapeDataString(text)));
+                List<object> root = j as List<object>;
+                if (root != null && root.Count > 2 && root[0] is List<object>) {
+                    StringBuilder sb = new StringBuilder();
+                    foreach (object seg in (List<object>)root[0]) { List<object> l = seg as List<object>; if (l != null && l.Count > 0 && l[0] is string) sb.Append((string)l[0]); }
+                    src = root[2] as string;
+                    if (sb.Length > 0) return sb.ToString();
+                }
+            }
+        } catch { }
+        try {
+            using (System.Net.WebClient wc = Web()) {
+                Dictionary<string, object> j = MiniJson.Parse(wc.DownloadString("https://api.mymemory.translated.net/get?langpair=Autodetect|" + dst + "&q=" + Uri.EscapeDataString(text))) as Dictionary<string, object>;
+                Dictionary<string, object> d = j != null && j.ContainsKey("responseData") ? j["responseData"] as Dictionary<string, object> : null;
+                if (d != null && d["translatedText"] is string) { src = d.ContainsKey("detectedLanguage") ? d["detectedLanguage"] as string : null; return (string)d["translatedText"]; }
+            }
+        } catch { }
+        return null;
+    }
 }
 
+// ------------------------------------------------------------------ tiny JSON reader (objects -> Dictionary, arrays -> List, numbers -> double)
+public static class MiniJson {
+    public static object Parse(string s) { int i = 0; return Val(s, ref i); }
+    static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
+    static object Val(string s, ref int i) {
+        Ws(s, ref i); if (i >= s.Length) return null;
+        char c = s[i];
+        if (c == '{') {
+            Dictionary<string, object> o = new Dictionary<string, object>(); i++;
+            while (true) { Ws(s, ref i); if (i >= s.Length) return o; if (s[i] == '}') { i++; return o; } if (s[i] == ',') { i++; continue; }
+                string k = Str(s, ref i); Ws(s, ref i); if (i < s.Length && s[i] == ':') i++; o[k] = Val(s, ref i); }
+        }
+        if (c == '[') {
+            List<object> a = new List<object>(); i++;
+            while (true) { Ws(s, ref i); if (i >= s.Length) return a; if (s[i] == ']') { i++; return a; } if (s[i] == ',') { i++; if (i < s.Length && (s[i] == ',' || s[i] == ']')) a.Add(null); continue; }
+                a.Add(Val(s, ref i)); }
+        }
+        if (c == '"') return Str(s, ref i);
+        int st = i; while (i < s.Length && ",]} \r\n\t".IndexOf(s[i]) < 0) i++;
+        string w = s.Substring(st, i - st);
+        if (w == "true") return true; if (w == "false") return false; if (w == "null") return null;
+        double d; return double.TryParse(w, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) ? (object)d : null;
+    }
+    static string Str(string s, ref int i) {
+        StringBuilder b = new StringBuilder(); i++;
+        while (i < s.Length && s[i] != '"') {
+            char c = s[i++];
+            if (c != '\\' || i >= s.Length) { b.Append(c); continue; }
+            char e = s[i++];
+            switch (e) {
+                case 'n': b.Append('\n'); break; case 't': b.Append('\t'); break; case 'r': b.Append('\r'); break; case 'b': b.Append('\b'); break; case 'f': b.Append('\f'); break;
+                case 'u': if (i + 4 <= s.Length) { b.Append((char)Convert.ToInt32(s.Substring(i, 4), 16)); i += 4; } break;
+                default: b.Append(e); break;
+            }
+        }
+        i++; return b.ToString();
+    }
+}
 // ------------------------------------------------------------------ screen recording (FFmpeg)
 public static class Recorder {
     public static System.Diagnostics.Process P;

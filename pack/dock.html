@@ -161,7 +161,7 @@
       // part 3 switches (each feature can be turned off in the settings)
       const on = (k, def) => (p[k] ?? def) ? 1 : 0;
       lines.push(`feat2 lang=${on('langChip', true)} privacy=${on('privacy', true)} net=${on('netChip', false)} ocr=${on('ocr', true)} tr=${on('translate', true)} rec=${on('rec', true)} dlsort=${on('dlSort', false)} dlclean=${on('dlClean', false)} console=${on('console', true)}`);
-      lines.push('trtarget ' + (p.trTarget || 'en'), 'recfmt ' + (p.recFormat || 'mp4'));
+      lines.push('trtarget ' + (p.trTarget || 'uk'), 'recfmt ' + (p.recFormat || 'mp4'));
       const b = p.backup || {};
       lines.push(`backup ${b.on ? 1 : 0} ${+b.hour || 20} ${(b.folders || ['Documents', 'Desktop', 'Pictures']).join('|')} ${b.target || ''}`);
       const sig = lines.join('|');

@@ -639,7 +639,7 @@
       ['privacy', true, 'Мікрофон і камера на панелі', 'помаранчевий значок, поки програма слухає чи дивиться'],
       ['netChip', false, 'Швидкість мережі на панелі', '↓ / ↑ зараз'],
       ['ocr', true, 'Текст з екрана — Win+Shift+T', 'виділіть область: текст одразу в буфері (без інтернету)'],
-      ['translate', true, 'Переклад виділеного — Win+Shift+Y', 'текст надсилається в MyMemory для перекладу'],
+      ['translate', true, 'Переклад виділеного — Win+Shift+Y', 'будь-яка мова → обрана нижче; текст надсилається в Google Перекладач (запасний — MyMemory)'],
       ['rec', true, 'Запис екрана — Win+Shift+R', 'MP4 або GIF у «Відео\\Записи екрана» (потрібен FFmpeg)'],
       ['dlSort', false, 'Розкладати «Завантаження» по папках', 'Фото, Документи, Архіви, Інсталятори, Відео, Музика…'],
       ['dlClean', false, 'Старі інсталятори в кошик', 'з «Завантаження\\Інсталятори», старші за 30 днів'],
@@ -663,8 +663,8 @@
         box.append(swRow(k, def, t, sub));
         if (k === 'translate' && (p.translate ?? true)) {
           const s = document.createElement('div'); s.className = 'sub';
-          s.innerHTML = '<label>українську перекладати на <select id="trSel"><option value="en">англійську</option><option value="ro">румунську</option><option value="de">німецьку</option><option value="pl">польську</option><option value="cs">чеську</option></select></label>';
-          box.append(s); s.querySelector('select').value = p.trTarget || 'en'; s.querySelector('select').onchange = e => setP({ trTarget: e.target.value });
+          s.innerHTML = '<label>перекладати на <select id="trSel"><option value="uk">українську</option><option value="en">англійську</option><option value="ro">румунську</option><option value="de">німецьку</option><option value="pl">польську</option><option value="cs">чеську</option><option value="sk">словацьку</option><option value="fr">французьку</option><option value="es">іспанську</option><option value="it">італійську</option><option value="pt">португальську</option><option value="ru">російську</option><option value="tr">турецьку</option><option value="zh-CN">китайську</option><option value="ja">японську</option></select></label><span class="note">мова тексту визначається сама; текст, що вже цією мовою, — українською (або англійською)</span>';
+          box.append(s); s.querySelector('select').value = p.trTarget || 'uk'; s.querySelector('select').onchange = e => setP({ trTarget: e.target.value });
         }
         if (k === 'rec' && (p.rec ?? true)) {
           const s = document.createElement('div'); s.className = 'sub';
