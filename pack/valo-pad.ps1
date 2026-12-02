@@ -62,5 +62,12 @@ if ($Start) {
         $bmp = [ValoPad.Qr]::Draw($url, 420, [Drawing.Color]::FromArgb(255, 12, 12, 16), [Drawing.Color]::White)
         $ms = New-Object IO.MemoryStream; $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $png = [Convert]::ToBase64String($ms.ToArray()); $bmp.Dispose()
     }
-    Out-Json @{ ok = [bool](Running); vigem = (VigemInstalled); url = $url; qr = $png; ips = $ips }
+    # a public network: the firewall rule (private networks only) keeps phones out -> the window says so
+    $pub = $null
+    if ($ips.Count) {
+        $ifx = (Get-NetIPAddress -IPAddress $ips[0] -EA SilentlyContinue).InterfaceIndex
+        $prof = if ($ifx) { Get-NetConnectionProfile -InterfaceIndex $ifx -EA SilentlyContinue }
+        if ($prof -and "$($prof.NetworkCategory)" -eq 'Public') { $pub = "$($prof.Name)" }
+    }
+    Out-Json @{ ok = [bool](Running); vigem = (VigemInstalled); url = $url; qr = $png; ips = $ips; publicNet = $pub }
 }

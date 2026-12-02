@@ -25,6 +25,7 @@ Add-Type 'using System; using System.Runtime.InteropServices; public static clas
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Remove-ItemProperty $run -Name 'valo-bar', 'valo-taskbar', 'valo-link'
 Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'valo Link.lnk') -Force
+Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'valo Pad.lnk') -Force
 
 # Zebar settings: the backup from the installer, or just without the valo widgets
 $settings = "$env:USERPROFILE\.glzr\zebar\settings.json"

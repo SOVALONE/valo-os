@@ -1,9 +1,9 @@
 {
-    "version":  "1.20.1",
+    "version":  "1.21.0",
     "date":  "2026-12-02",
     "notes":  [
-                  "Консоль «Медіа»: додано Netflix на весь екран (стік — курсор, A — натиснути, X — пауза)",
-                  "Підписи на картках медіа читаються краще"
+                  "valo Pad — окрема програма: телефон як геймпад Xbox для будь-якої гри (QR-код, 4 гравці, трей)",
+                  "valo Pad попереджає, коли мережа Wi‑Fi публічна і брандмауер не пустить телефон"
               ],
     "files":  [
                   {
@@ -156,7 +156,15 @@
                   },
                   {
                       "path":  "pack/valo-pad.ps1",
-                      "sha256":  "be612ee0c4e4294d30a5de7fc546ca5ea32a422975fff08d7aee2970c84e127d"
+                      "sha256":  "19db2fff310975dc47e026f9ddb7f7682e22a2d5c00fc7b4e63a1ac7517d3f4e"
+                  },
+                  {
+                      "path":  "pack/valo-pad-app.cs",
+                      "sha256":  "d7bf127b6181f7e56c64faa2f8b4a94ce3b136188db28d4837144edeb9664233"
+                  },
+                  {
+                      "path":  "pack/valo-pad-app.ps1",
+                      "sha256":  "69e340808cde74cffa60698dfa2cd537b6cea02ca792999b020f9fb53189ce47"
                   },
                   {
                       "path":  "pack/valo-palette.ps1",
@@ -164,7 +172,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "0f20b7c2636e9928969fba9342db9ea85106475e6bcf82155ca16228024748a7"
+                      "sha256":  "97d46b1ff83046a7fc9781772d3d3e8270adccaabe70f5ccdf0c36eb61deb739"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -256,7 +264,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "3e593fba9b28f9eb843930346d03a3c3dabd84cf850adc4251b4d41061023c46"
+                      "sha256":  "ec817292e8c35c745ae06ccc736c33b5c2054d9c8e8cb05753042889186ea3d3"
                   },
                   {
                       "path":  "pack/weather.js",

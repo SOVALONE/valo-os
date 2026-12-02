@@ -37,3 +37,6 @@ $vt = Get-ScheduledTask -TaskName 'valo.os — запуск' -ErrorAction Silent
 if (-not $vt -or $vt.Actions[0].Execute -ne 'conhost.exe') {   # 1.19.2: the task runs through a headless conhost (no terminal window)
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'valo-autostart.ps1') -Register | Out-Null
 }
+
+# valo Pad (1.21.0): phone gamepads as an app of their own, in the Start menu
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'valo-pad-app.ps1') -Install | Out-Null

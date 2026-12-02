@@ -81,6 +81,7 @@ Set-ItemProperty $run -Name 'valo-bar' -Value "`"$zebarExe`""
 Set-ItemProperty $run -Name 'valo-taskbar' -Value ('conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + "$pack\valo-shell.ps1" + '" -HideTaskbar')
 # safety net: a logon task starts Zebar when Windows skips the Run entries (seen on some builds)
 powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-autostart.ps1" -Register | Out-Null
+powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-pad-app.ps1" -Install | Out-Null   # Start menu: valo Pad (phone gamepads)
 
 # ---- Files is the default file manager (folders, Win+E); menu → Панель і теми → Система → Функції switches it back
 $fr = & powershell -NoProfile -ExecutionPolicy Bypass -File "$packalo-files.ps1" -Set
