@@ -130,13 +130,13 @@
   .card .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--g)); border-radius: 99px; transition: width .2s; }
 
   /* ---------- media apps (valo-media.ps1): big cards in the colour of each app */
-  .list.media { grid-template-columns: repeat(3, 1fr); }
+  .list.media { grid-template-columns: repeat(4, 1fr); }
   .list.media .card { min-height: 30vh; padding: 3.4vh 2vw; gap: 1.2vh;
     background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--mc) 30%, transparent), transparent 60%), var(--glass); }
   .list.media .card .ic { font-size: 7vh; color: var(--mc); filter: drop-shadow(0 0 2.4vh color-mix(in srgb, var(--mc) 55%, transparent)); }
   .list.media .card b { font-size: 3.4vh; letter-spacing: -.05vh; }
   .list.media .card small { font-size: 1.75vh; }
-  .list.media .card .act { color: var(--mc); }
+  .list.media .card .act { color: color-mix(in srgb, var(--mc) 65%, #fff); }
   .list.media .card.sel { box-shadow: 0 0 0 .3vh #fff, 0 0 4vh color-mix(in srgb, var(--mc) 60%, transparent), 0 2vh 4vh -1vh rgba(0,0,0,.6); }
   .list.media .card .live { position: absolute; top: 2.2vh; right: 1.4vw; font-size: 1.3vh; font-weight: 800; letter-spacing: .15vh; padding: .4vh .7vw; border-radius: 99px;
     background: var(--mc); color: #0b0b0e; }
@@ -270,7 +270,7 @@
       <div class="shelf" id="shelf"></div>
     </section>
     <section id="vg"><div class="ttl">Ігри valo</div><div class="sub">Ігри від нас і друзів — завантажуються одним натиском</div><div class="list" id="vgList"></div></section>
-    <section id="media"><div class="ttl">Медіа</div><div class="sub">YouTube, Spotify і браузер — на весь екран, керування геймпадом</div><div class="list media" id="mediaList"></div>
+    <section id="media"><div class="ttl">Медіа</div><div class="sub">YouTube, Spotify, Netflix і браузер — на весь екран, керування геймпадом</div><div class="list media" id="mediaList"></div>
       <div class="mhelp"><span><span class="gk w">View</span>утримуй — закрити застосунок</span><span><span class="gk w">Xbox</span>повернутися в консоль</span><span><span class="gk x">X</span>пауза / грати</span><span><span class="gk y">Y</span>у браузері — екранна клавіатура</span></div></section>
     <section id="sys"><div class="ttl">Система</div><div class="sub">Звук, бібліотека і живлення</div><div class="list" id="sysList"></div></section>
 
@@ -492,6 +492,7 @@
     const MEDIA = [
       { id: 'yt', ic: 0xF05C3, t: 'YouTube', c: '#ff4040', s: 'Версія для телевізора: стрілки, A — вибрати, B — назад. Увійти можна кодом з телефона.' },
       { id: 'music', ic: 0xF04C7, t: 'Spotify', c: '#1ed760', s: 'Музика й подкасти: лівий стік — курсор, A — натиснути, правий — прокрутка.' },
+      { id: 'netflix', ic: 0xF0746, t: 'Netflix', c: '#e50914', s: 'Фільми й серіали: лівий стік — курсор, A — натиснути, X — пауза / грати.' },
       { id: 'web', ic: 0xF059F, t: 'Браузер', c: '#5aa9ff', s: 'Будь-які сайти: стік — курсор, Menu — адреса, Y — клавіатура, LB / RB — вкладки.' },
     ];
     let msel = 0, mediaSt = {}, mediaSession = false;
@@ -699,7 +700,7 @@
         // the card grids: valo games, media apps, system
         const L = {
           vg: { n: vg?.games?.length || 0, box: 'vgList', get: () => vsel, set: v => { vsel = v; renderVg(); }, go: vgAct },
-          media: { n: MEDIA.length, box: 'mediaList', get: () => msel, set: v => { msel = v; renderMedia(); }, go: mediaAct, y: mediaClose, cols: 3 },
+          media: { n: MEDIA.length, box: 'mediaList', get: () => msel, set: v => { msel = v; renderMedia(); }, go: mediaAct, y: mediaClose, cols: 4 },
           sys: { n: SYS.length, box: 'sysList', get: () => ssel, set: v => { ssel = v; renderSys(); }, go: sysAct },
         }[tab];
         if (tab === 'sys' && volEdit) { if (a === 'left' || a === 'right') setVol(a === 'left' ? -5 : 5); else if (a === 'a' || a === 'b') { volEdit = false; renderSys(); } return; }

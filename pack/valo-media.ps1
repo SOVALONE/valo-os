@@ -1,9 +1,10 @@
 ﻿# valo.os console: media apps in Microsoft Edge windows, each with its own valo profile (sign-ins stay between launches)
-#   -Open yt|music|web [-Url u]  -> {"ok":true,"app":..}   opens the app, or brings its window back when it is already open
-#   -Close yt|music|web          -> {"ok":true}
-#   -Status                      -> {"yt":bool,"music":bool,"web":bool}
+#   -Open yt|music|netflix|web [-Url u]  -> {"ok":true,"app":..}   opens the app, or brings its window back when it is already open
+#   -Close yt|music|netflix|web          -> {"ok":true}
+#   -Status                      -> {"yt":bool,"music":bool,"netflix":bool,"web":bool}
 # yt    = YouTube for TVs (youtube.com/tv): made for a remote / gamepad, fullscreen
 # music = Spotify web player, fullscreen app window
+# netflix = Netflix, fullscreen app window (Edge plays its protected video)
 # web   = a browser window with tabs and the address bar
 # The valo helper reads %LOCALAPPDATA%\valo\media\state.json (app -> Edge process id) and turns the gamepad into keys / a mouse
 # while one of these windows is in front.
@@ -18,6 +19,7 @@ $stateFile = Join-Path $root 'state.json'
 $APPS = @{
     yt    = @{ url = 'https://www.youtube.com/tv'; full = $true; ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36' }
     music = @{ url = 'https://open.spotify.com'; full = $true }
+    netflix = @{ url = 'https://www.netflix.com/browse'; full = $true }
     web   = @{ url = 'https://www.google.com'; full = $false }
 }
 
