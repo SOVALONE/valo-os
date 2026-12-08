@@ -47,6 +47,34 @@ public static class ValoKiosk {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a, uint p, ref RECT r, uint f);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    // Zebar docks its bar through Explorer's app bars: without Explorer the bar is left as a loose 800x600 window.
+    // Put every valo bar back on the top edge of its monitor (height = preset px at that monitor's DPI).
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+    [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int t, out uint x, out uint y);
+    public static string FixBar(int px) {
+        SetProcessDPIAware();
+        var hs = new System.Collections.Generic.List<IntPtr>();
+        EnumWindows((h, l) => {
+            if (!IsWindowVisible(h)) return true;
+            var sb = new System.Text.StringBuilder(128); GetWindowText(h, sb, 128);
+            if (sb.ToString() == "Zebar - quill / bar") hs.Add(h);
+            return true;
+        }, IntPtr.Zero);
+        string done = "";
+        foreach (IntPtr h in hs) {
+            IntPtr m = MonitorFromWindow(h, 2);
+            MI i = new MI(); i.cb = Marshal.SizeOf(typeof(MI)); GetMonitorInfo(m, ref i);
+            uint dx, dy; if (GetDpiForMonitor(m, 0, out dx, out dy) != 0) dx = 96;
+            int hh = (int)Math.Round(px * dx / 96.0);
+            RECT r; GetWindowRect(h, out r);
+            if (r.L != i.mon.L || r.T != i.mon.T || r.R != i.mon.R || r.B != i.mon.T + hh) {
+                SetWindowPos(h, IntPtr.Zero, i.mon.L, i.mon.T, i.mon.R - i.mon.L, hh, 0x14);   // no z-order change, no activate
+                done += i.mon.L + "," + i.mon.T + " " + (i.mon.R - i.mon.L) + "x" + hh + " ";
+            }
+        }
+        return done;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
     public static string FixWorkArea() {
         SetProcessDPIAware();
         var bars = new System.Collections.Generic.List<RECT>();
@@ -189,6 +217,16 @@ function RestartLively {
     Start-Sleep -Milliseconds 800; Start-Process $lv; Log 'lively restarted on the valo desktop'
 }
 $deskMark = Join-Path $data 'kiosk-desktop'
+function BarPx {
+    # bar height of the chosen preset (zpack.json), e.g. host75 -> 33
+    $pre = 'host'
+    try { $pre = ((Get-Content "$env:USERPROFILE\.glzr\zebar\settings.json" -Raw | ConvertFrom-Json).startupConfigs | Where-Object { $_.pack -eq 'quill' -and $_.widget -eq 'bar' } | Select-Object -First 1).preset } catch { }
+    if ($script:barPre -ne $pre) {
+        $script:barPre = $pre; $script:barH = 44
+        try { $z = Get-Content (Join-Path $dir 'zpack.json') -Raw | ConvertFrom-Json; $pr = (($z.widgets | Where-Object name -eq 'bar').presets | Where-Object name -eq $pre | Select-Object -First 1); if ($pr) { $script:barH = [int]("$($pr.height)" -replace '[^0-9]', '') } } catch { }
+    }
+    $script:barH
+}
 function ValoUp {
     # what the Run entries start at a normal sign-in: the panel (Zebar runs valo-shell itself) + the wallpaper
     if (-not (Get-Process zebar -EA SilentlyContinue)) { Start-Process "$env:ProgramFiles\glzr.io\Zebar\zebar.exe" }
@@ -273,11 +311,12 @@ if ($Shell) {
         # keeper: valo is the only desktop, so it must not stay down; if it can't come up, Explorer takes over
         $fails = @()
         while ($true) {
-            Start-Sleep -Seconds 4
+            Start-Sleep -Seconds 2
             if ([ValoKiosk]::ExplorerTray() -ne [IntPtr]::Zero) { continue }   # the user asked for the Explorer desktop: leave it
             $mk = Get-Item -LiteralPath $deskMark -EA SilentlyContinue
             if ($mk -and $mk.LastWriteTime -gt (Get-Date).AddSeconds(-30)) { continue }   # Explorer is on its way
             if (-not [ValoKiosk]::HostAlive) { [ValoKiosk]::HostStart(); Log 'valo desktop again'; RestartLively }
+            $fb = [ValoKiosk]::FixBar((BarPx)); if ($fb) { Log "bar $fb" }
             $wa = [ValoKiosk]::FixWorkArea(); if ($wa) { Log "work area $wa" }
             if (-not (Get-Process zebar -EA SilentlyContinue)) {
                 $fails = @($fails | Where-Object { $_ -gt (Get-Date).AddMinutes(-3) }) + (Get-Date)

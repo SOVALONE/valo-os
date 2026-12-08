@@ -1,8 +1,8 @@
 {
-    "version":  "1.22.1",
+    "version":  "1.22.2",
     "date":  "2026-12-08",
     "notes":  [
-                  "Режим кіоска: живі шпалери (Lively) тепер працюють і без провідника Windows — valo створює власний робочий стіл для шпалер"
+                  "Режим кіоска: верхня панель знову стоїть угорі (без провідника Windows Zebar не міг її закріпити)"
               ],
     "files":  [
                   {
@@ -111,7 +111,7 @@
                   },
                   {
                       "path":  "pack/valo-kiosk.ps1",
-                      "sha256":  "841f88f48386e039c693725e945bbb1b8703786544fb7900a0d22b95df71426d"
+                      "sha256":  "32179f8911f502c4db9db17c2e9a2cddab47132f347faa2df7b2ddc48cbde67c"
                   },
                   {
                       "path":  "pack/valo-link.cs",
@@ -267,7 +267,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "f91a86ac640de509876c2cb5396b47d140cb78e0b2e40cde06cd46785eefea38"
+                      "sha256":  "875f82bc1ab3f9944bc43da8ed7fa5fd6a0ee465c3c10dc4589252ab6ee105e7"
                   },
                   {
                       "path":  "pack/weather.js",
