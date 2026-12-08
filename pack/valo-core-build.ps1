@@ -11,7 +11,11 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
 $ico = Join-Path $dir 'valo-pad.ico'
 $argv = @('/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', "/out:$tmp",
-    '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', (Join-Path $dir 'valo-core.cs'))
+    '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll', '/r:System.Core.dll')
+# now playing: Windows media sessions (WinRT metadata that every Windows 10/11 has)
+$fw = Split-Path $csc; $wm = Join-Path $env:WINDIR 'System32\WinMetadata'
+$argv += "/r:$wm\Windows.Media.winmd", "/r:$wm\Windows.Foundation.winmd", "/r:$fw\System.Runtime.dll"
+$argv += @(Get-ChildItem $dir -Filter 'valo-core*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
 if (Test-Path $ico) { $argv += "/win32icon:$ico" }
 try {
     Remove-Item $tmp -Force -EA SilentlyContinue

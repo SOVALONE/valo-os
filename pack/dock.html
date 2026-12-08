@@ -61,7 +61,8 @@
   <script type="module">
     import * as zebar from './zebar.js';
     import './i18n.js';
-    import { getTheme } from './themes.js';
+    import { getTheme, themeVars, THEMES } from './themes.js';
+    import { refresh as weatherRefresh, cached as weatherCached, describe as wxDescribe } from './weather.js';
 
     const $ = id => document.getElementById(id);
     const widget = zebar.currentWidget();
@@ -125,13 +126,14 @@
         else if (m.type === 'console') toggleWidget('console', 'console');
         else if (m.type === 'game') onGame(m.on);
         else if (m.type === 'desks') { desks = m; render(); }
+        else if (m.type === 'barcmd') barCmd(m.m || {});
         // results other widgets asked for (mixer, monitor, warm screen, idle) go through localStorage
         if (['audio', 'mic', 'desktop', 'sys', 'warm', 'idle', 'game', 'desks', 'bt', 'lang', 'privacy', 'net', 'rec', 'backup', 'dlsort', 'ffmpeg', 'media'].includes(m.type)) localStorage.setItem('valo.ev.' + m.type, JSON.stringify({ ...m, ts: Date.now() }));
       });
       helper.onStderr(l => log('stderr: ' + l));
       helper.onExit(s => { log('helper exit ' + JSON.stringify(s)); helper = null; setTimeout(startHelper, 2000); });
       send('taskbar ' + (localStorage.getItem('valo.taskbarHide') === '0' ? 'show' : 'hide'));
-      lastMode = ''; lastBar = ''; lastCol = ''; lastFeat = ''; lastPrefs = ''; lastWarm = -1; syncDock(); syncPrefs();
+      lastMode = ''; lastBar = ''; lastCol = ''; lastFeat = ''; lastPrefs = ''; lastWarm = -1; lastBarState = ''; syncDock(); syncPrefs();
     }
 
     // generic toggle for the persistent widgets (control center, emoji picker...)
@@ -139,6 +141,49 @@
       const ls = localStorage, token = String(Date.now());
       ls.setItem('valo.' + key + 'Toggle', token);
       setTimeout(() => { if (ls.getItem('valo.' + key + 'Ack') !== token) zebar.startWidgetPreset(widgetName, 'default').catch(() => {}); }, 600);
+    }
+
+    // ---------- the C# top bar (valo.exe bar, since 1.24.0): the dock feeds it state and runs its clicks
+    let lastBarState = '';
+    const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+    function barState() {
+      const t = getTheme(), d = new Date();
+      let cl = jget('valo.clocks') || [['Київ', 'Europe/Kyiv'], ['Бухарест', 'Europe/Bucharest'], ['Прага', 'Europe/Prague'], ['Варшава', 'Europe/Warsaw']];
+      const clocksTip = cl.map(([n, tz]) => { try { return n + '  ' + new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(d); } catch { return n; } }).join('\n');   // the bar adds the click hint itself
+      let weather = null; const w = weatherCached();
+      if (w && w.cur) {
+        const x = wxDescribe(w.cur.weather_code, !!w.cur.is_day), temp = Math.round(w.cur.temperature_2m) + '°';
+        weather = { glyph: x.glyph, text: x.text, temp, tip: `${w.place || ''}: ${x.text}, ${temp} (відчувається ${Math.round(w.cur.apparent_temperature)}°)\nклік — прогноз` };
+      }
+      const ev = {}; for (const k of ['lang', 'privacy', 'net', 'rec', 'mic', 'game']) ev[k] = jget('valo.ev.' + k);
+      return { theme: t, vars: themeVars(t), glass: !!(THEMES[t.id] || {}).glass, prefs: prefs(), pomo: jget('valo.pomo'), clocksTip, weather, ev };
+    }
+    function syncBar() {
+      if (!helper) return;
+      let s; try { s = JSON.stringify(barState()); } catch (e) { if (!syncBar.err) log('bar state: ' + e); syncBar.err = 1; return; }
+      if (s !== lastBarState) { if (!lastBarState) log('bar state sent ' + s.length); lastBarState = s; send('state ' + s); }
+    }
+    setInterval(syncBar, 1000);
+    // weather: refreshed here every 5 min (the Zebar bar used to do it), at once when its settings change
+    let lastWx = '';
+    async function wxTick() {
+      const now = JSON.stringify(prefs().weather || {}), force = lastWx && now !== lastWx; lastWx = now;
+      try { await weatherRefresh(force); } catch { }
+    }
+    wxTick(); setInterval(wxTick, 5 * 60e3);
+    window.addEventListener('storage', e => { if (e.key === 'valo.prefs' && JSON.stringify(prefs().weather || {}) !== lastWx) wxTick(); });
+    function barCmd(m) {
+      const ls = localStorage, now = Date.now();
+      if (m.cmd === 'menu' || m.cmd === 'menuSettings') {
+        if (m.cmd === 'menu' && now - (+ls.getItem('valo.menuClosed') || 0) < 350) return;
+        const token = (m.cmd === 'menu' ? '' : 'settings:') + now;
+        ls.setItem('valo.menuToggle', token);
+        setTimeout(() => { if (ls.getItem('valo.menuAck') !== token) zebar.startWidgetPreset('menu', 'default').catch(() => {}); }, 600);
+      } else if (m.cmd === 'cc') {
+        if (now - (+ls.getItem('valo.ccClosed') || 0) < 350) return;
+        toggleWidget('cc', 'control');
+      } else if (m.cmd === 'helper' && m.arg) send(m.arg);
+      else if (m.cmd === 'pomo') { if (m.arg) ls.setItem('valo.pomo', m.arg); else ls.removeItem('valo.pomo'); syncBar(); }
     }
 
     // ---------- game mode: a fullscreen app is in front -> dock and bar step aside, performance + quiet

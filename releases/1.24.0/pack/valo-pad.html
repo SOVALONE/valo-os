@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b10" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>valo Pad</title>
+<style>
+  :root { --p: #5aa9ff; --a: #74d68a; --b: #f37b7b; --x: #7cb0f5; --y: #f3d36a; --glass: rgba(255,255,255,.07); --rim: rgba(255,255,255,.14); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b10; color: #f4f4f7; touch-action: none; user-select: none; -webkit-user-select: none;
+    font-family: system-ui, 'Segoe UI', Roboto, sans-serif; overscroll-behavior: none; }
+  body::before { content: ''; position: fixed; inset: -20%; pointer-events: none;
+    background: radial-gradient(35% 40% at 18% 70%, color-mix(in srgb, var(--p) 22%, transparent), transparent 70%),
+                radial-gradient(30% 35% at 85% 30%, rgba(242,167,187,.16), transparent 70%); filter: blur(30px); }
+  #pad { position: fixed; inset: 0; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .g { background: var(--glass); border: 1px solid var(--rim); border-top-color: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 24px -10px rgba(0,0,0,.6); }
+
+  /* shoulders */
+  .sh { position: absolute; top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  .sh.l { left: max(12px, env(safe-area-inset-left)); } .sh.r { right: max(12px, env(safe-area-inset-right)); flex-direction: row-reverse; }
+  .sh .btn { width: 21vw; height: 12vh; min-height: 40px; border-radius: 14px; font-size: 3.4vh; }
+  .sh .btn.t { width: 14vw; border-radius: 14px 14px 22px 22px; }
+
+  .btn { display: grid; place-items: center; font-weight: 800; letter-spacing: .5px; color: rgba(255,255,255,.9); transition: transform .06s, background .06s, box-shadow .06s; }
+  .btn.on { transform: scale(.93); background: rgba(255,255,255,.22); box-shadow: 0 0 0 2px #fff inset, 0 0 22px -2px var(--c, var(--p)); }
+
+  /* sticks */
+  .stick { position: absolute; width: 36vh; height: 36vh; border-radius: 50%; }
+  .stick .ring { position: absolute; inset: 0; border-radius: 50%; }
+  .stick .knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%;
+                 background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,.08) 60%), rgba(255,255,255,.08);
+                 border: 1px solid rgba(255,255,255,.3); box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: transform .05s; }
+  .stick.on .knob { box-shadow: 0 0 0 2px var(--p), 0 0 26px -2px var(--p); transition: none; }
+  .stick.click .knob { background: var(--p); }
+  #ls { left: 7vw; top: 22vh; } #rs { right: 25vw; bottom: 6vh; width: 30vh; height: 30vh; }
+
+  /* d-pad */
+  .dpad { position: absolute; left: 24vw; bottom: 5vh; width: 32vh; height: 32vh; }
+  .dpad .btn { position: absolute; width: 33%; height: 33%; font-size: 3.8vh; border-radius: 10px; }
+  .dpad [data-b="1"] { left: 33.5%; top: 0; } .dpad [data-b="2"] { left: 33.5%; bottom: 0; }
+  .dpad [data-b="4"] { left: 0; top: 33.5%; } .dpad [data-b="8"] { right: 0; top: 33.5%; }
+
+  /* face buttons */
+  .face { position: absolute; right: 6vw; top: 19vh; width: 42vh; height: 42vh; }
+  .face .btn { position: absolute; width: 36%; height: 36%; border-radius: 50%; font-size: 5.2vh; border: 2px solid var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, rgba(255,255,255,.04)); }
+  .face .btn.on { background: var(--c); color: #0b0b10; }
+  .face [data-b="32768"] { --c: var(--y); left: 32%; top: 0; } .face [data-b="4096"] { --c: var(--a); left: 32%; bottom: 0; }
+  .face [data-b="16384"] { --c: var(--x); left: 0; top: 32%; } .face [data-b="8192"] { --c: var(--b); right: 0; top: 32%; }
+
+  /* centre: view / guide / menu + player */
+  .mid { position: absolute; left: 50%; top: 22vh; transform: translateX(-50%); display: flex; gap: 3vw; align-items: center; }
+  .mid .btn { width: 11vh; height: 11vh; min-width: 40px; min-height: 40px; border-radius: 50%; font-size: 3.6vh; }
+  .mid .guide { width: 15vh; height: 15vh; }
+  .mid .guide svg { width: 60%; height: 60%; }
+  #player { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+            padding: 7px 14px; border-radius: 99px; font-size: 2.9vh; font-weight: 700; white-space: nowrap; }
+  #player i { width: 10px; height: 10px; border-radius: 50%; background: #666; }
+  #player.ok i { background: var(--p); box-shadow: 0 0 10px var(--p); }
+
+  /* overlays */
+  .ov { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; background: rgba(8,8,12,.92); z-index: 10; }
+  .ov[hidden] { display: none; }
+  .ov b { display: block; font-size: 22px; margin: 14px 0 6px; }
+  .ov small { color: rgba(255,255,255,.65); font-size: 15px; line-height: 1.5; display: block; max-width: 420px; }
+  .ov .go { margin-top: 22px; display: inline-block; padding: 14px 28px; border-radius: 99px; background: #fff; color: #0b0b10; font-weight: 800; font-size: 17px; }
+  .mark { width: 64px; height: 64px; }
+  #rot { display: none; }
+  @media (orientation: portrait) { #rot { display: grid; } }
+</style>
+</head>
+<body>
+<div id="pad">
+  <div class="sh l"><div class="btn g t" data-t="l" style="--c:var(--p)">LT</div><div class="btn g" data-b="256">LB</div></div>
+  <div class="sh r"><div class="btn g t" data-t="r" style="--c:var(--p)">RT</div><div class="btn g" data-b="512">RB</div></div>
+  <div id="player" class="g"><i></i><span id="pl">Під'єднуюсь…</span></div>
+
+  <div class="stick" id="ls"><div class="ring g"></div><div class="knob"></div></div>
+  <div class="dpad"><div class="btn g" data-b="1">▲</div><div class="btn g" data-b="2">▼</div><div class="btn g" data-b="4">◀</div><div class="btn g" data-b="8">▶</div></div>
+
+  <div class="mid">
+    <div class="btn g" data-b="32" title="View">⧉</div>
+    <div class="btn g guide" data-b="1024"><svg viewBox="-130 -140 260 260"><g fill="currentColor"><path id="pt" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z"/><use href="#pt" transform="rotate(120)"/><use href="#pt" transform="rotate(240)"/><circle cx="0" cy="12" r="12.5"/><circle cx="10.4" cy="-6" r="12.5"/><circle cx="-10.4" cy="-6" r="12.5"/></g></svg></div>
+    <div class="btn g" data-b="16" title="Menu">≡</div>
+  </div>
+
+  <div class="face"><div class="btn" data-b="32768">Y</div><div class="btn" data-b="16384">X</div><div class="btn" data-b="8192">B</div><div class="btn" data-b="4096">A</div></div>
+  <div class="stick" id="rs"><div class="ring g"></div><div class="knob"></div></div>
+</div>
+
+<div class="ov" id="start"><div>
+  <svg class="mark" viewBox="-130 -140 260 260"><g fill="#f2a7bb"><path id="pt2" d="M0-130C1-62 3-38 23-23 12-30 4-28 0-23-4-28-12-30-23-23-3-38-1-62 0-130Z"/><use href="#pt2" transform="rotate(120)"/><use href="#pt2" transform="rotate(240)"/><circle cx="0" cy="12" r="12.5"/><circle cx="10.4" cy="-6" r="12.5"/><circle cx="-10.4" cy="-6" r="12.5"/></g></svg>
+  <b>valo Pad</b><small>Телефон стане геймпадом Xbox для цього ПК. Тримайте телефон горизонтально.</small>
+  <span class="go" id="go">Почати грати</span></div></div>
+<div class="ov" id="rot"><div><b>Поверніть телефон</b><small>Геймпад працює горизонтально.</small></div></div>
+<div class="ov" id="err" hidden><div><b id="errT"></b><small id="errS"></small><span class="go" id="retry">Спробувати ще</span></div></div>
+
+<script>
+// valo Pad phone page: touch controls -> "buttons,lt,rt,lx,ly,rx,ry" over a WebSocket to the PC (valo-pad.cs), ~60 times a second while something changes
+const $ = id => document.getElementById(id);
+const token = new URLSearchParams(location.search).get('t') || '';
+const COLORS = ['#5aa9ff', '#f37b7b', '#74d68a', '#f3d36a'];
+const ua = navigator.userAgent;
+const devName = (/\(Linux; Android [^;]*; ([^)]+)\)/.exec(ua)?.[1] || (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : 'Телефон')).replace(/ Build.*/, '').trim();
+let ws = null, slot = 0, last = '', lastSent = 0, wantOpen = false;
+
+// ---------- connection
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}&n=${encodeURIComponent(devName)}`);
+  $('pl').textContent = 'Під\'єднуюсь…'; $('player').classList.remove('ok');
+  ws.onmessage = e => {
+    const m = String(e.data);
+    if (m.startsWith('slot:')) {
+      slot = +m.slice(5); const c = COLORS[(slot - 1) % 4];
+      document.documentElement.style.setProperty('--p', c);
+      $('pl').textContent = 'Гравець ' + slot; $('player').classList.add('ok'); $('err').hidden = true;
+      buzz(40);
+    } else if (m === 'full') fail('Усі 4 місця зайняті', 'До ПК уже під\'єднано чотири геймпади.');
+    else if (m === 'novigem') fail('Немає драйвера геймпадів', 'На ПК потрібен ViGEmBus. Відкрийте консоль valo → «Геймпади з телефона».');
+  };
+  ws.onclose = () => { $('player').classList.remove('ok'); $('pl').textContent = 'Немає зв\'язку'; if (wantOpen) setTimeout(connect, 1500); };
+}
+function fail(t, s) { $('errT').textContent = t; $('errS').textContent = s; $('err').hidden = false; }
+$('retry').onclick = () => { $('err').hidden = true; try { ws.close(); } catch { } };
+setInterval(() => { if (ws?.readyState === 1 && performance.now() - lastSent > 2000) { ws.send('ping'); lastSent = performance.now(); } }, 1000);
+
+$('go').onclick = async () => {
+  $('start').hidden = true;
+  try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { }
+  wantOpen = true; connect();
+};
+
+// ---------- input state
+const S = { b: 0, lt: 0, rt: 0, lx: 0, ly: 0, rx: 0, ry: 0, pulse: 0 };
+const owners = new Map();   // touch id -> 'ls' | 'rs' | button element
+function buzz(ms) { try { navigator.vibrate?.(ms); } catch { } }
+function stickFrom(el, t) {
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2;
+  let dx = (t.clientX - cx) / rad, dy = (t.clientY - cy) / rad; const d = Math.hypot(dx, dy);
+  if (d > 1) { dx /= d; dy /= d; }
+  el.querySelector('.knob').style.transform = `translate(${dx * rad * .58}px, ${dy * rad * .58}px)`;
+  return [Math.round(dx * 32767), Math.round(-dy * 32767)];
+}
+function resetStick(id) { $(id).querySelector('.knob').style.transform = ''; $(id).classList.remove('on'); if (id === 'ls') S.lx = S.ly = 0; else S.rx = S.ry = 0; }
+const taps = {};
+function update(e) {
+  e.preventDefault();
+  let b = 0, lt = 0, rt = 0; const sticks = new Set();
+  for (const t of e.touches) {
+    let o = owners.get(t.identifier);
+    if (!o) {
+      const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.stick, .btn');
+      o = el?.classList.contains('stick') ? el.id : 'btn';
+      owners.set(t.identifier, o);
+      if (o === 'ls' || o === 'rs') taps[o] = { t: performance.now(), x: t.clientX, y: t.clientY };
+    }
+    if (o === 'ls' || o === 'rs') {
+      sticks.add(o); $(o).classList.add('on');
+      const [x, y] = stickFrom($(o), t);
+      if (o === 'ls') { S.lx = x; S.ly = y; } else { S.rx = x; S.ry = y; }
+    } else {
+      // buttons follow the finger: sliding from A to B presses B
+      const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.btn');
+      if (el?.dataset.b) b |= +el.dataset.b;
+      if (el?.dataset.t === 'l') lt = 255; if (el?.dataset.t === 'r') rt = 255;
+    }
+  }
+  for (const t of e.changedTouches) if (e.type === 'touchend' || e.type === 'touchcancel') {
+    const o = owners.get(t.identifier); owners.delete(t.identifier);
+    if ((o === 'ls' || o === 'rs') && !sticks.has(o)) {
+      // a quick tap on a stick = clicking it (L3 / R3)
+      const tp = taps[o]; if (tp && performance.now() - tp.t < 200 && Math.hypot(t.clientX - tp.x, t.clientY - tp.y) < 12) { S.pulse = o === 'ls' ? 64 : 128; S.pulseUntil = performance.now() + 90; $(o).classList.add('click'); setTimeout(() => $(o).classList.remove('click'), 120); buzz(15); }
+      resetStick(o);
+    }
+  }
+  for (const id of ['ls', 'rs']) if (!sticks.has(id) && $(id).classList.contains('on')) resetStick(id);
+  if ((b & ~S.b) || (lt && !S.lt) || (rt && !S.rt)) buzz(12);
+  S.b = b; S.lt = lt; S.rt = rt;
+  for (const el of document.querySelectorAll('.btn')) {
+    const on = (el.dataset.b && (b & +el.dataset.b)) || (el.dataset.t === 'l' && lt) || (el.dataset.t === 'r' && rt);
+    el.classList.toggle('on', !!on);
+  }
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) $('pad').addEventListener(ev, update, { passive: false });
+
+function loop(now) {
+  const pulse = S.pulseUntil && now < S.pulseUntil ? S.pulse : 0;
+  const msg = [S.b | pulse, S.lt, S.rt, S.lx, S.ly, S.rx, S.ry].join(',');
+  if (ws?.readyState === 1 && (msg !== last || now - lastSent > 500)) { ws.send(msg); last = msg; lastSent = now; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { S.b = S.lt = S.rt = S.lx = S.ly = S.rx = S.ry = 0; } });
+</script>
+</body>
+</html>

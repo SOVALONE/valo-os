@@ -262,7 +262,7 @@ public static class ValoShell {
         int cx = GetSystemMetrics(0), cy = GetSystemMetrics(1);
         RECT want = new RECT(); want.l = 0; want.t = 0; want.r = cx; want.b = cy;
         RECT r;
-        IntPtr bar = FindWindow("Tauri Window", "Zebar - quill / bar");
+        IntPtr bar = BarWnd();
         if (bar != IntPtr.Zero && IsWindowVisible(bar) && GetWindowRect(bar, out r) && r.t <= 0 && r.b < cy / 3) want.t = r.b;
         IntPtr dock = FindWindow("Tauri Window", "Zebar - quill / dock");
         if (dock != IntPtr.Zero && IsWindowVisible(dock) && GetWindowRect(dock, out r) && r.b >= cy && r.t > cy * 2 / 3) want.b = r.t;
@@ -358,9 +358,11 @@ public static class ValoShell {
 
     // ---- pop-ups (menu, control center) always sit right under the bar, whatever its height / style
     public static volatile bool BarSticky = false;
+    // the top bar: Zebar's (bar.html) or, since 1.24.0, valo.exe's
+    static IntPtr BarWnd() { IntPtr b = FindWindow("Tauri Window", "Zebar - quill / bar"); if (b == IntPtr.Zero) b = FindWindow(null, "valo bar"); return b; }
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
     public static string EnsurePopups() {
-        IntPtr bar = FindWindow("Tauri Window", "Zebar - quill / bar");
+        IntPtr bar = BarWnd();
         RECT b; if (bar == IntPtr.Zero || !GetWindowRect(bar, out b)) return null;
         float s = 1f; try { uint dpi = GetDpiForWindow(bar); if (dpi > 0) s = dpi / 96f; } catch { }
         string res = "";
@@ -384,7 +386,7 @@ public static class ValoShell {
     // ---- the bar belongs at the very top. Windows 26300 may put its (hidden) taskbar on the top edge, and it still reserves
     // its strip there; Zebar then docks the bar below that empty strip. While valo hides the taskbar, move the bar back to the edge.
     public static string EnsureBarTop() {
-        IntPtr bar = FindWindow("Tauri Window", "Zebar - quill / bar");
+        IntPtr bar = BarWnd();
         RECT b; if (bar == IntPtr.Zero || !IsWindowVisible(bar) || !GetWindowRect(bar, out b)) return null;
         if (b.t <= 0 || b.t > 120 || TaskbarVisible()) return null;
         SetWindowPos(bar, IntPtr.Zero, b.l, 0, 0, 0, 0x0015);   // NOSIZE | NOZORDER | NOACTIVATE
@@ -410,6 +412,7 @@ public static class ValoShell {
                 string line;
                 while ((line = Console.In.ReadLine()) != null) {
                     string c = line.Trim().TrimStart('\uFEFF');
+                    if (c.StartsWith("state ")) { BarBridge.Write(c.Substring(6)); continue; }   // for the C# bar (valo.exe)
                     if (!c.StartsWith("preview")) try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "valo-shell.log"), DateTime.Now.ToString("HH:mm:ss") + " cmd " + c + "\r\n"); } catch { }
                     // latency-sensitive commands run right here, the rest goes to the script loop
                     try {
@@ -726,7 +729,7 @@ Log 'hook...'; [ValoShell]::StartKeyHook(); Log 'hook ok'
 [PreviewForm]::Start(); Log 'preview ok'
 [ValoShell]::StartStdinReader()
 [ValoShell]::StartDockWatch()
-[ValoWatch]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start(); [DeskKeeper]::Start()
+[ValoWatch]::Start(); [BarBridge]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start(); [DeskKeeper]::Start()
 $last = ''
 $iconsSent = @{}
 $tick = 0

@@ -45,6 +45,7 @@ if (-not $vt -or $vt.Actions[0].Execute -ne 'conhost.exe') {   # 1.19.2: the tas
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'valo-core-build.ps1') -Quiet
 $vexe = Join-Path $PSScriptRoot 'bin\valo.exe'
 if (Test-Path $vexe) {
+    & $vexe bar install | Out-Null   # 1.24.0: the top bar is valo.exe (Run entry valo-core); Zebar keeps dock, menu, control centre...
     $wlShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
     if ($wlShell -like '*valo-kiosk*' -or $wlShell -like '*valo.exe*') { & $vexe kiosk on | Out-Null }   # sign-in setting + valo-off now point at valo.exe
     # a running keeper (older PowerShell one or older valo.exe) hands over to the new valo.exe

@@ -15,7 +15,7 @@ foreach ($c in $cfg.startupConfigs) {
         $c.preset = $base + $suffix
     }
 }
-[IO.File]::WriteAllText($settingsPath, ($cfg | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false))
+if ($cfg.startupConfigs | Where-Object { $_.pack -eq 'quill' -and $_.widget -eq 'bar' }) { [IO.File]::WriteAllText($settingsPath, ($cfg | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false)) }
 
 # GlazeWM: keep tiled windows just below the bar
 $glz = "$env:USERPROFILE\.glzr\glazewm\config.yaml"
@@ -29,6 +29,8 @@ if (Test-Path $glz) {
     if (Get-Process glazewm) { & $cli command wm-reload-config | Out-Null }
 }
 
+# the C# bar (valo.exe, 1.24.0) reads the size from the theme by itself: Zebar restarts only for its own bar
+if (-not ($cfg.startupConfigs | Where-Object { $_.pack -eq 'quill' -and $_.widget -eq 'bar' })) { return }
 # restart Zebar from a detached process (this script is a child of Zebar)
 $zebar = 'C:\Program Files\glzr.io\Zebar\zebar.exe'
 $cmd = "Start-Sleep -Milliseconds 400; Stop-Process -Name zebar -Force; Start-Sleep -Milliseconds 1500; Start-Process '$zebar'"

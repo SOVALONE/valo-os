@@ -1,4 +1,4 @@
-// valo.os helper, part 4 (compiled with valo-shell.ps1 + valo-ui.cs + valo-ui2.cs + valo-ui3.cs)
+﻿// valo.os helper, part 4 (compiled with valo-shell.ps1 + valo-ui.cs + valo-ui2.cs + valo-ui3.cs)
 //   MediaPad - the console's media apps (valo-media.ps1: YouTube for TVs, Spotify, the browser) driven by the gamepad.
 //              PadWatch feeds it every pad's state; it acts only while one of those Edge windows is in front.
 //
@@ -134,5 +134,35 @@ public static class MediaPad {
             if (k != IntPtr.Zero) PostMessage(k, 0x0010, IntPtr.Zero, IntPtr.Zero);
             else Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "osk.exe")) { UseShellExecute = true });
         } catch { }
+    }
+}
+
+// ---- bridge for the C# top bar (valo.exe bar): the dock sends "state <json>" (theme, prefs, weather, events) -> bar-state.json;
+// the bar appends commands to bar-inbox.txt -> {"type":"barcmd","m":{cmd,arg}} for the dock (menu, control centre, helper, focus timer)
+public static class BarBridge {
+    static string Dir { get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "valo"); } }
+    public static void Write(string json) {
+        try {
+            System.IO.Directory.CreateDirectory(Dir);
+            string f = System.IO.Path.Combine(Dir, "bar-state.json"), tmp = f + ".tmp";
+            System.IO.File.WriteAllText(tmp, json, new System.Text.UTF8Encoding(false));
+            if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
+            System.IO.File.Move(tmp, f);
+        } catch { }
+    }
+    public static void Start() {
+        System.Threading.Thread t = new System.Threading.Thread(delegate () {
+            string f = System.IO.Path.Combine(Dir, "bar-inbox.txt");
+            while (true) {
+                System.Threading.Thread.Sleep(120);
+                try {
+                    if (!System.IO.File.Exists(f)) continue;
+                    string[] lines = System.IO.File.ReadAllLines(f, System.Text.Encoding.UTF8);
+                    System.IO.File.Delete(f);
+                    foreach (string l in lines) { string s = l.Trim(); if (s.StartsWith("{")) Emit.Line("{\"type\":\"barcmd\",\"m\":" + s + "}"); }
+                } catch { }
+            }
+        });
+        t.IsBackground = true; t.Start();
     }
 }

@@ -28,7 +28,7 @@ Remove-Item (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\valo-off.cmd') -
 if (-not (Get-Process explorer)) { Start-Process "$env:SystemRoot\explorer.exe" }
 # autostart
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-Remove-ItemProperty $run -Name 'valo-bar', 'valo-taskbar', 'valo-link'
+Remove-ItemProperty $run -Name 'valo-bar', 'valo-taskbar', 'valo-link', 'valo-core'
 Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'valo Link.lnk') -Force
 Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'valo Pad.lnk') -Force
 

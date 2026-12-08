@@ -1,4 +1,4 @@
-﻿// valo.os core — valo.exe (C#; built on the PC by valo-core-build.ps1 with the .NET Framework compiler).
+﻿// valo.os core — valo.exe (C#; built on the PC by valo-core-build.ps1 with the .NET Framework compiler from valo-core*.cs).
 // Stage 1 of moving valo.os to C#: kiosk mode (valo is the Windows shell instead of Explorer).
 //   valo.exe shell [--nostartup]       what Windows runs at sign-in in kiosk mode (start-up apps + keeper)
 //   valo.exe kiosk status|on|off|enter|desktop    -> one line of JSON on stdout
@@ -21,6 +21,7 @@ namespace Valo {
             string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "";
             try {
                 if (cmd == "shell") { Keeper.Run(Array.IndexOf(args, "--nostartup") < 0); return 0; }
+                if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
                 if (cmd == "kiosk") { Out(Kiosk.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
             } catch (Exception e) {
                 Log.Write("fatal " + cmd + ": " + e);
@@ -28,7 +29,7 @@ namespace Valo {
                 Out("{\"ok\":false,\"error\":" + Json.Str(e.Message) + "}");
                 return 1;
             }
-            Out("{\"ok\":false,\"error\":\"usage: valo.exe shell | kiosk status|on|off|enter|desktop\"}");
+            Out("{\"ok\":false,\"error\":\"usage: valo.exe shell | bar [install|remove|status] | kiosk status|on|off|enter|desktop\"}");
             return 2;
         }
         static void Out(string s) {
@@ -74,6 +75,8 @@ namespace Valo {
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
         [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint p, ref RECT r, uint f);
@@ -192,6 +195,7 @@ namespace Valo {
         public static void ValoUp() {
             // what the Run entries start at a normal sign-in: the panel (Zebar starts the rest) + the wallpaper
             if (!W.Running("zebar") && File.Exists(Paths.Zebar)) Start(Paths.Zebar, null);
+            if (!Bar.Running()) Start(Paths.Exe, "bar");   // the C# top bar (1.24.0)
             if (!W.Running("Lively") && File.Exists(Paths.Lively)) Start(Paths.Lively, null);
         }
         static void Start(string exe, string args) {
@@ -304,7 +308,7 @@ namespace Valo {
         public static string FixWorkArea() {
             var bars = new List<W.RECT>();
             W.EnumWindows((h, l) => {
-                if (W.IsWindowVisible(h) && W.ProcName(h) == "zebar") { W.RECT r; W.GetWindowRect(h, out r); bars.Add(r); }
+                if (W.IsWindowVisible(h) && (W.ProcName(h) == "zebar" || W.Title(h) == "valo bar")) { W.RECT r; W.GetWindowRect(h, out r); bars.Add(r); }
                 return true;
             }, IntPtr.Zero);
             string done = "";
@@ -358,7 +362,11 @@ namespace Valo {
                 else if (m == 0x21) return new IntPtr(3);          // WM_MOUSEACTIVATE -> MA_NOACTIVATE
                 else if (m == 0x052C) return IntPtr.Zero;          // "spawn WorkerW": it is already there
                 else if (m == 0x7E) Fit();                         // WM_DISPLAYCHANGE
-                else if (m == 0x113) { W.SetWindowPos(progman, new IntPtr(1), 0, 0, 0, 0, 0x13); return IntPtr.Zero; }   // WM_TIMER: back to the bottom
+                else if (m == 0x112 && ((long)w & 0xFFF0) == 0xF020) return IntPtr.Zero;   // SC_MINIMIZE: the desktop is never minimized
+                else if (m == 0x113) {   // WM_TIMER: back to the bottom (and back up if something minimized it anyway, e.g. "minimize all")
+                    if (W.IsIconic(progman)) { W.ShowWindow(progman, 4); Fit(); }
+                    W.SetWindowPos(progman, new IntPtr(1), 0, 0, 0, 0, 0x13); return IntPtr.Zero;
+                }
                 else if (m == 0x10) { DestroyWindow(h); return IntPtr.Zero; }
                 else if (m == 0x2) { progman = IntPtr.Zero; return IntPtr.Zero; }
             }
