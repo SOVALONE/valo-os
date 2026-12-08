@@ -22,6 +22,7 @@ namespace Valo {
             try {
                 if (cmd == "shell") { Keeper.Run(Array.IndexOf(args, "--nostartup") < 0); return 0; }
                 if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
+                if (cmd == "menu") { Out(StartMenu.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "dock") { Out(Dock.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "kiosk") { Out(Kiosk.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
             } catch (Exception e) {

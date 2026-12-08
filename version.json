@@ -1,11 +1,10 @@
 {
-    "version":  "1.25.0",
+    "version":  "1.26.0",
     "date":  "2026-12-08",
     "notes":  [
-                  "Док тепер теж власна програма valo.exe на C# (разом із верхньою панеллю): закріплені й запущені програми, прев\u0027ю вікон, кошик, робочі столи, автоприховування",
-                  "Невидимий віджет hub замість доку Zebar: налаштування, події, команди для панелі й доку",
-                  "Панель і док підхоплюють зміни теми одночасно; прев\u0027ю вікон не згортається",
-                  "valo.exe dock install / dock remove — перемкнути док між C# та Zebar"
+                  "Нове меню «Пуск» на C#: швидше, пошук, калькулятор, валюта, команди",
+                  "Магазин програм і ігор у новому меню",
+                  "Налаштування панелі поки відкриваються старим вікном"
               ],
     "files":  [
                   {
@@ -38,7 +37,7 @@
                   },
                   {
                       "path":  "pack/hub.html",
-                      "sha256":  "d98f3d54e2f2330bf3fcda91dc0ba0d22669caffd54bc69c424a36347f868cf4"
+                      "sha256":  "1f40c291fb76b74694a4c5c78726d212f31764120c2999c34ee5bd7418eccba6"
                   },
                   {
                       "path":  "pack/i18n.js",
@@ -46,7 +45,7 @@
                   },
                   {
                       "path":  "pack/menu.html",
-                      "sha256":  "a020e67d83e4566b1722ee7e055c8479be8cb8201ee331dec5e5ec6b79a52b06"
+                      "sha256":  "d750075ada3b1ba8d24b935382a2d6c71c26e8b5724c5360c5f42b64c200d3bc"
                   },
                   {
                       "path":  "pack/profiles.js",
@@ -98,11 +97,11 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "11a2004af56daaaddaec4c67571834f6ddb0b8e699927314d2221e85ec3db191"
+                      "sha256":  "3fd1a967ab76eb32d26dbce20709f04617875fd5a29b6b3992309d90bd803836"
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
-                      "sha256":  "9f6c02893ed47fb24f1b88f8005bc23c73a98c4cc549a19579d2610cd3fc236f"
+                      "sha256":  "912bbf77f4a980256ece9e66e12b85ef7c0c05de4abc5fb6a606626687dc4cd9"
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
@@ -110,7 +109,11 @@
                   },
                   {
                       "path":  "pack/valo-core-dock.cs",
-                      "sha256":  "3eb3cbf7787d7d0ea42ae8ca20ca7da5656e5628b9b81d2d8b34c0f43cd6d083"
+                      "sha256":  "2dfe153e9bb0d7ec1f13983929851592f22a43a541882c529066ba8e25dda330"
+                  },
+                  {
+                      "path":  "pack/valo-core-menu.cs",
+                      "sha256":  "430a0de3d7cb11cd3f8fc81a4a2a202505f4f52daed9fce24d714063c3f0539f"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -202,7 +205,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "437c126a7b234f586932386422f976bc22b3324b0663e42b742df9f638c571a3"
+                      "sha256":  "1c4e65c6bc6a560ac371e54605afbc745b415f59264a3450cff565eddd873155"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -294,7 +297,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "2bb639fb2756e1c56ccf0dd89ee05193c46e9cfcf375d7800307aa796966ecf1"
+                      "sha256":  "b6e7d6393f5eca95578426602105238548bb20091e8049f22b360befcfa798c4"
                   },
                   {
                       "path":  "pack/weather.js",

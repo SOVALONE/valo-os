@@ -84,7 +84,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-autostart.ps1" -
 powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-pad-app.ps1" -Install | Out-Null   # Start menu: valo Pad (phone gamepads)
 # valo.exe (C# core): built on this PC; the top bar runs on it (falls back to Zebar's bar when the build fails)
 powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-core-build.ps1" -Quiet | Out-Null
-if (Test-Path "$pack\bin\valo.exe") { & "$pack\bin\valo.exe" bar install | Out-Null; & "$pack\bin\valo.exe" dock install | Out-Null }
+if (Test-Path "$pack\bin\valo.exe") { & "$pack\bin\valo.exe" bar install | Out-Null; & "$pack\bin\valo.exe" dock install | Out-Null; & "$pack\bin\valo.exe" menu install | Out-Null }
 
 # ---- Files is the default file manager (folders, Win+E); menu → Панель і теми → Система → Функції switches it back
 $fr = & powershell -NoProfile -ExecutionPolicy Bypass -File "$pack\valo-files.ps1" -Set

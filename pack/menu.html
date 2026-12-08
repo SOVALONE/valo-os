@@ -445,6 +445,7 @@
     }
     let page = 'main';
     function showPage(p) {
+      if (p === 'main' && localStorage.getItem('valo.menuCs') === '1' && visible) { close(); return; }   // 1.26.0: the launcher is valo.exe's; this window only shows settings / health / store
       page = p;
       $('main').hidden = p !== 'main';
       $('settings').hidden = p !== 'settings';
@@ -808,6 +809,7 @@
       if (last) s.querySelector('#bkNote').textContent = last.ok ? 'остання копія: ' + new Date(last.at).toLocaleString('uk-UA') : (last.msg || 'остання копія з помилками');
     }
     window.addEventListener('storage', e => { if (/^valo\.ev\.(ffmpeg|dlsort|backup)$/.test(e.key) && page === 'settings') renderFeats(); });
+    window.addEventListener('storage', e => { if (e.key === 'valo.themeFromCmd') syncWallpaper(); });   // "тема …" typed in the C# menu
 
     // ---------- modes editor
     function renderModesEdit() {

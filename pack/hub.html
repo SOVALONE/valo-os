@@ -13,7 +13,7 @@
   -->
   <script type="module">
     import * as zebar from './zebar.js';
-    import { getTheme, themeVars, THEMES } from './themes.js';
+    import { getTheme, themeVars, THEMES, saveTheme } from './themes.js';
     import { refresh as weatherRefresh, cached as weatherCached, describe as wxDescribe } from './weather.js';
 
     const widget = zebar.currentWidget();
@@ -34,7 +34,7 @@
       log('helper spawned pid ' + helper.processId);
       helper.onStdout(line => {
         let m; try { m = JSON.parse(line); } catch { return; }
-        if (m.type === 'win') toggleMenu();
+        if (m.type === 'win') { if (localStorage.getItem('valo.menuCs') !== '1') toggleMenu(); }   // 1.26.0: valo.exe opens its own menu
         else if (m.type === 'cc') toggleWidget('cc', 'control');
         else if (m.type === 'emoji') toggleWidget('emoji', 'emoji');
         else if (m.type === 'console') toggleWidget('console', 'console');
@@ -55,7 +55,7 @@
       setTimeout(() => { if (ls.getItem('valo.' + key + 'Ack') !== token) zebar.startWidgetPreset(widgetName, 'default').catch(() => {}); }, 600);
     }
     function toggleMenu(settings) {
-      const ls = localStorage, token = (settings ? 'settings:' : '') + Date.now();
+      const ls = localStorage, token = (settings === true ? 'settings:' : settings || '') + Date.now();
       ls.setItem('valo.menuToggle', token);
       setTimeout(() => { if (ls.getItem('valo.menuAck') !== token) zebar.startWidgetPreset('menu', 'default').catch(() => {}); }, 600);
     }
@@ -149,6 +149,19 @@
       } else if (m.cmd === 'helper' && m.arg) send(m.arg);
       else if (m.cmd === 'pomo') { if (m.arg) ls.setItem('valo.pomo', m.arg); else ls.removeItem('valo.pomo'); syncBar(); }
       else if (m.cmd === 'pins' && m.arg) { ls.setItem('valo.pins', m.arg); syncBar(); }
+      // from the C# menu (1.26.0)
+      else if (m.cmd === 'menucs') ls.setItem('valo.menuCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'menuHealth') toggleMenu('health:');
+      else if (m.cmd === 'console') toggleWidget('console', 'console');
+      else if (m.cmd === 'reminder' && m.arg) {
+        let r = jget('valo.reminders'); if (!Array.isArray(r)) r = [];
+        try { r.push(JSON.parse(m.arg)); } catch { }
+        ls.setItem('valo.reminders', JSON.stringify(r.sort((a, b) => a.at - b.at)));
+      } else if (m.cmd === 'theme' && m.arg) {
+        const want = m.arg.toLowerCase();
+        const hit = Object.entries(THEMES).find(([id, t]) => (t.name || '').toLowerCase().startsWith(want) || id.startsWith(want)) || (/^сво/.test(want) ? ['custom'] : null);
+        if (hit) { saveTheme({ id: hit[0] }); ls.setItem('valo.themeFromCmd', String(now)); syncTheme(); syncBar(); }
+      }
     }
 
     // ---------- sync with the menu / settings

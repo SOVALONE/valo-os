@@ -30,7 +30,9 @@ namespace Valo {
         public static void Send(string line) {
             lock (gate) { try { if (w != null) { w.Write(line + "\n"); w.Flush(); } } catch { w = null; } }
         }
+        static bool started;
         public static void Start() {
+            if (started) return; started = true;   // shared by the dock and the menu
             new Thread(() => {
                 var js = new JavaScriptSerializer { MaxJsonLength = 16 << 20 };
                 while (true) {

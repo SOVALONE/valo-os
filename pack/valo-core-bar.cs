@@ -610,7 +610,7 @@ namespace Valo {
             bool L = e.Button == MouseButtons.Left, R = e.Button == MouseButtons.Right, M = e.Button == MouseButtons.Middle;
             if (h.StartsWith("ti:")) { var ti = trayRects.FirstOrDefault(x => "ti:" + x.Value.Key == h).Value; if (ti != null) TrayHost.Click(ti, e.Button, Cursor.Position, false); return; }
             switch (h) {
-                case "logo": if (L) Bridge.Send("menu", null); else if (R) Bridge.Send("menuSettings", null); break;
+                case "logo": if (L) { if (!StartMenu.Toggle("main")) Bridge.Send("menu", null); } else if (R) Bridge.Send("menuSettings", null); break;
                 case "clock": case "wx": if (L) Bridge.Send("cc", null); break;
                 case "net": if (L) Bridge.Send("cc", null); else if (R) Bridge.Open("ms-availablenetworks:"); break;
                 case "bat": if (L) Bridge.Send("cc", null); else if (R) Bridge.Open("ms-settings:powersleep"); break;
@@ -644,6 +644,7 @@ namespace Valo {
             Application.EnableVisualStyles();
             Log.Write("bar start" + (Dock.Enabled ? " + dock" : ""));
             if (Dock.Enabled) { try { new DockForm().Show(); } catch (Exception e) { Log.Write("dock: " + e); } }   // the C# dock (1.25.0) lives in the bar process
+            try { StartMenu.Init(); } catch (Exception e) { Log.Write("menu: " + e); }   // the C# start menu (1.26.0)
             Application.Run(new BarForm());
             GC.KeepAlive(mx);
         }
