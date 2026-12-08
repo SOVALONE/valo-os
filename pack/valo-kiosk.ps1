@@ -73,6 +73,84 @@ public static class ValoKiosk {
         }, IntPtr.Zero);
         return done;
     }
+    // ---- stand-in desktop for Lively (live wallpapers): without Explorer there is no "Progman" to attach a wallpaper to.
+    // Same layout as Explorer's raised desktop on Windows 11: Progman (no GDI content, bottom-most) with a layered
+    // SHELLDLL_DefView child and a WorkerW child at the bottom; Lively puts its player between them.
+    delegate IntPtr WndProcD(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct WNDCLASSEX { public int cbSize; public uint style; public WndProcD proc; public int clsExtra, wndExtra; public IntPtr inst, icon, cursor, bg; public string menu, cls; public IntPtr iconSm; }
+    [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr h; public uint m; public IntPtr w, l; public uint time; public int x, y; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern ushort RegisterClassEx(ref WNDCLASSEX c);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateWindowEx(uint ex, string cls, string title, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr DefWindowProc(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
+    [DllImport("user32.dll")] static extern bool TranslateMessage(ref MSG m);
+    [DllImport("user32.dll")] static extern IntPtr DispatchMessage(ref MSG m);
+    [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern void PostQuitMessage(int c);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte a, uint f);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern uint SetTimer(IntPtr h, IntPtr id, uint ms, IntPtr f);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
+    static WndProcD procKeep; static IntPtr hostProgman, hostWorker; static System.Threading.Thread hostThread;
+    public static bool HostAlive { get { return hostProgman != IntPtr.Zero && IsWindow(hostProgman); } }
+    static void Fit() {
+        int x = GetSystemMetrics(76), y = GetSystemMetrics(77), w = GetSystemMetrics(78), h = GetSystemMetrics(79);
+        SetWindowPos(hostProgman, new IntPtr(1), x, y, w, h, 0x10);   // HWND_BOTTOM, no activate
+        SetWindowPos(hostWorker, new IntPtr(1), 0, 0, w, h, 0x10);
+    }
+    static IntPtr Proc(IntPtr h, uint m, IntPtr w, IntPtr l) {
+        if (h == hostProgman) {
+            if (m == 0x46) {   // WM_WINDOWPOSCHANGING: the desktop never rises above other windows
+                uint flags = (uint)Marshal.ReadInt32(l, IntPtr.Size * 2 + 16);
+                if ((flags & 4) == 0) Marshal.WriteIntPtr(l, IntPtr.Size, new IntPtr(1));
+            }
+            else if (m == 0x21) return new IntPtr(3);          // WM_MOUSEACTIVATE -> MA_NOACTIVATE
+            else if (m == 0x052C) return IntPtr.Zero;          // "spawn WorkerW": it is already there
+            else if (m == 0x7E) Fit();                         // WM_DISPLAYCHANGE
+            else if (m == 0x113) { SetWindowPos(hostProgman, new IntPtr(1), 0, 0, 0, 0, 0x13); return IntPtr.Zero; }   // WM_TIMER: back to the bottom
+            else if (m == 0x10) { DestroyWindow(h); return IntPtr.Zero; }
+            else if (m == 0x2) { hostProgman = IntPtr.Zero; PostQuitMessage(0); return IntPtr.Zero; }
+        }
+        if (m == 0x14) return new IntPtr(1);                   // WM_ERASEBKGND: nothing to draw
+        return DefWindowProc(h, m, w, l);
+    }
+    public static void HostStart() {
+        if (HostAlive) return;
+        var ready = new System.Threading.ManualResetEvent(false);
+        hostThread = new System.Threading.Thread(() => {
+            try {
+                SetThreadDpiAwarenessContext(new IntPtr(-4));
+                IntPtr inst = GetModuleHandle(null);
+                procKeep = new WndProc_(Proc).D;
+                foreach (string c in new[] { "Progman", "SHELLDLL_DefView", "WorkerW" }) {
+                    WNDCLASSEX wc = new WNDCLASSEX { cbSize = Marshal.SizeOf(typeof(WNDCLASSEX)), proc = procKeep, inst = inst, cls = c };
+                    RegisterClassEx(ref wc);
+                }
+                // WS_POPUP|WS_VISIBLE|WS_CLIPCHILDREN ; WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_NOREDIRECTIONBITMAP
+                hostProgman = CreateWindowEx(0x80 | 0x08000000 | 0x00200000, "Progman", "Program Manager", 0x80000000 | 0x10000000 | 0x02000000, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, inst, IntPtr.Zero);
+                IntPtr dv = CreateWindowEx(0x80000, "SHELLDLL_DefView", "", 0x40000000 | 0x10000000, 0, 0, 0, 0, hostProgman, IntPtr.Zero, inst, IntPtr.Zero);
+                SetLayeredWindowAttributes(dv, 0, 0, 2);
+                hostWorker = CreateWindowEx(0, "WorkerW", "", 0x40000000 | 0x10000000, 0, 0, 1, 1, hostProgman, IntPtr.Zero, inst, IntPtr.Zero);
+                Fit();
+                SetTimer(hostProgman, new IntPtr(1), 3000, IntPtr.Zero);
+            } finally { ready.Set(); }
+            MSG msg; while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref msg); DispatchMessage(ref msg); }
+        });
+        hostThread.IsBackground = true; hostThread.SetApartmentState(System.Threading.ApartmentState.STA); hostThread.Start();
+        ready.WaitOne(5000);
+    }
+    class WndProc_ { public WndProcD D; public WndProc_(WndProcD d) { D = d; } }
+    // close the stand-in (from any process): Explorer must not find a second Progman
+    public static void HostCloseAll() {
+        IntPtr h = IntPtr.Zero;
+        while ((h = FindWindowEx(IntPtr.Zero, h, "Progman", null)) != IntPtr.Zero) {
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            try { if (!Process.GetProcessById((int)pid).ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase)) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); } catch { }
+        }
+    }
     public static bool ExitExplorer() { IntPtr t = ExplorerTray(); return t != IntPtr.Zero && PostMessage(t, 0x5B4, IntPtr.Zero, IntPtr.Zero); }
 }
 '@
@@ -93,6 +171,8 @@ function RescueCmd {
 function StartDesktop {
     # Explorer becomes the desktop only while the Shell setting names Explorer: lift ours for its start, then put it back
     if ([ValoKiosk]::ExplorerTray() -ne [IntPtr]::Zero) { return $true }
+    Set-Content -LiteralPath $deskMark -Value (Get-Date -f s)   # the keeper leaves the desktop to Explorer now
+    [ValoKiosk]::HostCloseAll(); Start-Sleep -Milliseconds 600
     $keep = (Get-ItemProperty $wl -Name Shell -EA SilentlyContinue).Shell
     Remove-ItemProperty $wl -Name Shell
     Start-Process "$env:SystemRoot\explorer.exe"
@@ -102,6 +182,13 @@ function StartDesktop {
     Log "explorer desktop: $ok"
     return $ok
 }
+function RestartLively {
+    # Lively finds the desktop only when it starts (or when Explorer restarts): start it again on the stand-in desktop
+    $lv = "$env:ProgramFiles\Lively Wallpaper\Lively.exe"; if (-not (Test-Path $lv)) { return }
+    Get-Process | Where-Object { $_.Path -like "$env:ProgramFiles\Lively Wallpaper\*" } | Stop-Process -Force
+    Start-Sleep -Milliseconds 800; Start-Process $lv; Log 'lively restarted on the valo desktop'
+}
+$deskMark = Join-Path $data 'kiosk-desktop'
 function ValoUp {
     # what the Run entries start at a normal sign-in: the panel (Zebar runs valo-shell itself) + the wallpaper
     if (-not (Get-Process zebar -EA SilentlyContinue)) { Start-Process "$env:ProgramFiles\glzr.io\Zebar\zebar.exe" }
@@ -160,6 +247,8 @@ if ($Off) {
 if ($Desktop) { Out-Json @{ ok = [bool](StartDesktop) }; return }
 if ($Enter) {
     New-Item -ItemType Directory -Force $data | Out-Null
+    Remove-Item -LiteralPath $deskMark -EA SilentlyContinue   # a running keeper puts the valo desktop back right away
+
     ValoUp
     [ValoKiosk]::ExitExplorer() | Out-Null
     for ($i = 0; $i -lt 40 -and [ValoKiosk]::ExplorerTray() -ne [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 250 }
@@ -175,6 +264,10 @@ if ($Shell) {
     if (-not $mx.WaitOne(0)) { return }   # one keeper per session
     try {
         Log 'kiosk session'
+        Remove-Item -LiteralPath $deskMark -EA SilentlyContinue
+        $livelyUp = [bool](Get-Process Lively -EA SilentlyContinue)
+        [ValoKiosk]::HostStart(); Log "valo desktop: $([ValoKiosk]::HostAlive)"
+        if ($livelyUp) { RestartLively }
         ValoUp
         if (-not $NoStartup) { StartupApps }
         # keeper: valo is the only desktop, so it must not stay down; if it can't come up, Explorer takes over
@@ -182,6 +275,9 @@ if ($Shell) {
         while ($true) {
             Start-Sleep -Seconds 4
             if ([ValoKiosk]::ExplorerTray() -ne [IntPtr]::Zero) { continue }   # the user asked for the Explorer desktop: leave it
+            $mk = Get-Item -LiteralPath $deskMark -EA SilentlyContinue
+            if ($mk -and $mk.LastWriteTime -gt (Get-Date).AddSeconds(-30)) { continue }   # Explorer is on its way
+            if (-not [ValoKiosk]::HostAlive) { [ValoKiosk]::HostStart(); Log 'valo desktop again'; RestartLively }
             $wa = [ValoKiosk]::FixWorkArea(); if ($wa) { Log "work area $wa" }
             if (-not (Get-Process zebar -EA SilentlyContinue)) {
                 $fails = @($fails | Where-Object { $_ -gt (Get-Date).AddMinutes(-3) }) + (Get-Date)
