@@ -271,6 +271,61 @@
       ]
     },
     {
+      "name": "hub",
+      "htmlPath": "./hub.html",
+      "zOrder": "normal",
+      "shownInTaskbar": false,
+      "focused": false,
+      "resizable": false,
+      "transparent": true,
+      "includeFiles": [
+        "*.html",
+        "*.js"
+      ],
+      "caching": {
+        "rules": [],
+        "defaultDuration": 604800
+      },
+      "privileges": {
+        "shellCommands": [
+          {
+            "program": "powershell",
+            "argsRegex": ".*"
+          },
+          {
+            "program": "explorer",
+            "argsRegex": ".*"
+          },
+          {
+            "program": "rundll32",
+            "argsRegex": ".*"
+          },
+          {
+            "program": "shutdown",
+            "argsRegex": ".*"
+          }
+        ]
+      },
+      "presets": [
+        {
+          "name": "default",
+          "anchor": "top_left",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "width": "1px",
+          "height": "1px",
+          "monitorSelection": {
+            "type": "primary"
+          },
+          "dockToEdge": {
+            "edge": "top",
+            "windowMargin": "0px",
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
       "name": "control",
       "htmlPath": "./control.html",
       "zOrder": "top_most",

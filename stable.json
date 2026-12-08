@@ -1,560 +1,569 @@
 {
-    "version":  "1.24.0",
+    "version":  "1.25.0",
     "date":  "2026-12-08",
     "channel":  "stable",
     "notes":  [
-                  "Верхня панель тепер власна програма valo.exe на C# (замість панелі Zebar): годинник, батарея, звук, мережа, медіа, трей, погода, фокус-таймер",
-                  "Панель і робочий стіл кіоска більше не згортаються командою «згорнути все»",
-                  "valo.exe bar install / bar remove — перемкнути панель між C# та Zebar"
+                  "Док тепер теж власна програма valo.exe на C# (разом із верхньою панеллю): закріплені й запущені програми, прев\u0027ю вікон, кошик, робочі столи, автоприховування",
+                  "Невидимий віджет hub замість доку Zebar: налаштування, події, команди для панелі й доку",
+                  "Панель і док підхоплюють зміни теми одночасно; прев\u0027ю вікон не згортається",
+                  "valo.exe dock install / dock remove — перемкнути док між C# та Zebar"
               ],
-    "base":  "releases/1.24.0",
+    "base":  "releases/1.25.0",
     "files":  [
                   {
-                      "path":  "releases/1.24.0/pack/bar.html",
+                      "path":  "releases/1.25.0/pack/bar.html",
                       "sha256":  "c1b2e2b60fa37a06988f4afe2f8e95540a0e7895565112e5fbdd0f4a281e23cd"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/console.html",
+                      "path":  "releases/1.25.0/pack/console.html",
                       "sha256":  "98219ec372369c6edbb5505e220a6595c877101ab65bf8c4d8ba5f853c4082d0"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/control.html",
+                      "path":  "releases/1.25.0/pack/control.html",
                       "sha256":  "48c17ec1e61a2fde262a4efb488893e346348e5550d35621f38115a0816fed3b"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/desk.html",
+                      "path":  "releases/1.25.0/pack/desk.html",
                       "sha256":  "ceb91381907045f9917083fcd732ccfeeb03bda63a3c82483ef1d4c5721dbccc"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/dock.html",
+                      "path":  "releases/1.25.0/pack/dock.html",
                       "sha256":  "8bb6971a1e4150058088cd034a9cd033f0a845762c3a2bd566c272e513632b8b"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/emoji.html",
+                      "path":  "releases/1.25.0/pack/emoji.html",
                       "sha256":  "23b74f32bb40412efb53c4cfb047c8a72af8f4a3d427856a5cb80f78437631df"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/emoji.js",
+                      "path":  "releases/1.25.0/pack/emoji.js",
                       "sha256":  "1d42be5d9f6a2b8c8bee6ff714cec020ecb29d03c4827753754d214fb07a1847"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/i18n.js",
+                      "path":  "releases/1.25.0/pack/hub.html",
+                      "sha256":  "d98f3d54e2f2330bf3fcda91dc0ba0d22669caffd54bc69c424a36347f868cf4"
+                  },
+                  {
+                      "path":  "releases/1.25.0/pack/i18n.js",
                       "sha256":  "ccda262352d5cd84397745454cd7443abff8b584e4dadde7e9ded58472b6a8e9"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/menu.html",
+                      "path":  "releases/1.25.0/pack/menu.html",
                       "sha256":  "a020e67d83e4566b1722ee7e055c8479be8cb8201ee331dec5e5ec6b79a52b06"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/profiles.js",
+                      "path":  "releases/1.25.0/pack/profiles.js",
                       "sha256":  "bd718ac41ff801eb661d17a1801c8ebb768e70d68dfe93ded28f98009a651901"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/saver.html",
+                      "path":  "releases/1.25.0/pack/saver.html",
                       "sha256":  "4726ee1821be557d3629badc67a69a173282b07180ed0c2344dc339753e56d47"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/saver-scene.js",
+                      "path":  "releases/1.25.0/pack/saver-scene.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/search.js",
+                      "path":  "releases/1.25.0/pack/search.js",
                       "sha256":  "631984d6f7531a2f720b28c53f0f4999122a1919abe4601a39e796387346c8c7"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/themes.js",
+                      "path":  "releases/1.25.0/pack/themes.js",
                       "sha256":  "5bac57fe1eea4472d4e68505b9c6e6d5b36261d808e47733fd1d2e5f65473263"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-apps.ps1",
+                      "path":  "releases/1.25.0/pack/valo-apps.ps1",
                       "sha256":  "5905d0d082c0f52b9a2deaf8d6d29e85702936caf8e399878248ef6c635153a8"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-autostart.ps1",
+                      "path":  "releases/1.25.0/pack/valo-autostart.ps1",
                       "sha256":  "6d2f26951887c33a791dd182991573e193f73c69ed81e92d91f4b3130f481bfe"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-backup.ps1",
+                      "path":  "releases/1.25.0/pack/valo-backup.ps1",
                       "sha256":  "e81bbb44bd81a04de0a5b3509758ee90c0850adc7d5abe3d0d7d462b84e065e4"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-bar-apply.ps1",
+                      "path":  "releases/1.25.0/pack/valo-bar-apply.ps1",
                       "sha256":  "1a2ce5ce935d26876e94fe1cfb42f119da4b9a0d7d556e0e98312babada5a1db"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-cc.ps1",
+                      "path":  "releases/1.25.0/pack/valo-cc.ps1",
                       "sha256":  "13efd05d8adc47fe4fd676823375f8d0b56b1896e3cddc8e756c1d39867a2464"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-cmd.ps1",
+                      "path":  "releases/1.25.0/pack/valo-cmd.ps1",
                       "sha256":  "5c3689651e8763484259ba0375e37254c2b9e1bba75411fb9bad3daeaf2441bb"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-console.ps1",
+                      "path":  "releases/1.25.0/pack/valo-console.ps1",
                       "sha256":  "94881f76248931047d567ea40a59a5abbedf37b9b809ac6b125d619448056f18"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-core.cs",
-                      "sha256":  "aaf59ab04b0f0768c3929e6f42c56dbbbbcea63a6e9cfb09f1a9b2e9dc54ab7c"
+                      "path":  "releases/1.25.0/pack/valo-core.cs",
+                      "sha256":  "11a2004af56daaaddaec4c67571834f6ddb0b8e699927314d2221e85ec3db191"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-core-bar.cs",
-                      "sha256":  "065abc167eee92840fd8f99d309ee5af6f7ec298d0355802fd158e0ffd849906"
+                      "path":  "releases/1.25.0/pack/valo-core-bar.cs",
+                      "sha256":  "9f6c02893ed47fb24f1b88f8005bc23c73a98c4cc549a19579d2610cd3fc236f"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-core-build.ps1",
+                      "path":  "releases/1.25.0/pack/valo-core-build.ps1",
                       "sha256":  "9037a6801a0bc8ff753694b4aa4b928eb177c68595b4bac6dfc84c3e27498fb0"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-core-tray.cs",
+                      "path":  "releases/1.25.0/pack/valo-core-dock.cs",
+                      "sha256":  "3eb3cbf7787d7d0ea42ae8ca20ca7da5656e5628b9b81d2d8b34c0f43cd6d083"
+                  },
+                  {
+                      "path":  "releases/1.25.0/pack/valo-core-tray.cs",
                       "sha256":  "a200f6351042c8297509b1e6740ca1c13d39d1b804fb88c4bd2afbe537498112"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-files.ps1",
+                      "path":  "releases/1.25.0/pack/valo-files.ps1",
                       "sha256":  "caaab7a5d05b4cee30890d96f46f602190150a7acb87adb84fe80ac5a9759a2f"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-game.ps1",
+                      "path":  "releases/1.25.0/pack/valo-game.ps1",
                       "sha256":  "ccd930ff171b7dc12ef6cf65fa7eeadce7e3991a7f589582544e8390e8b28987"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-games.ps1",
+                      "path":  "releases/1.25.0/pack/valo-games.ps1",
                       "sha256":  "e45f0ab48c878f88215e62da2d95e2e52a345267c64eebd9ec84351a81b92a5d"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-health.ps1",
+                      "path":  "releases/1.25.0/pack/valo-health.ps1",
                       "sha256":  "46efed1a00716cb991cd053beafb8c702b66c0b28cc36ff251d37774a3e0e875"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ics.ps1",
+                      "path":  "releases/1.25.0/pack/valo-ics.ps1",
                       "sha256":  "f789f2f67377ca9a8dea6650cfe0adc387bdfe347662d40696a3328b404f296b"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-kiosk.ps1",
+                      "path":  "releases/1.25.0/pack/valo-kiosk.ps1",
                       "sha256":  "7e136233bfd27be9a69ca74ae31d2b0ccdecddf0452cb213153dececc4e53bf5"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link.cs",
+                      "path":  "releases/1.25.0/pack/valo-link.cs",
                       "sha256":  "d999c5fab34d55331a554b6716781e51e504368304a41461491ad0f650c9d4be"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link.ps1",
+                      "path":  "releases/1.25.0/pack/valo-link.ps1",
                       "sha256":  "d5d2d6698734f75deb99cdc262cc4fe422bda2e9c026b51dd567e12a5cf4a3c9"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link-build.ps1",
+                      "path":  "releases/1.25.0/pack/valo-link-build.ps1",
                       "sha256":  "7b3521a53921ca730dda8526b02111e165e57b5cc753b0149e1f300687a33211"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link-firewall.ps1",
+                      "path":  "releases/1.25.0/pack/valo-link-firewall.ps1",
                       "sha256":  "91f49562732aaaaff4ff42d8c188c383420afabc02cce9a4765840ab4fb8090d"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link-phone.html",
+                      "path":  "releases/1.25.0/pack/valo-link-phone.html",
                       "sha256":  "7401c6a4470b0e08a15604e23a207b56ccc0024b6d753c181f7307b93f2b4670"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link-qr.cs",
+                      "path":  "releases/1.25.0/pack/valo-link-qr.cs",
                       "sha256":  "e2e00368338fa7a6f896752201efef17e6cb591291c39aca31b60a2265eb025e"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-link-qr.html",
+                      "path":  "releases/1.25.0/pack/valo-link-qr.html",
                       "sha256":  "4572f9779ba04fe0eda1578035057ff6939cf75a441ea07febfa57ac58ce52f4"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-media.ps1",
+                      "path":  "releases/1.25.0/pack/valo-media.ps1",
                       "sha256":  "d69829dd5bb564426b27af32dd8f95192a5bb25cb948cb75fba17100209b51e5"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ocr.ps1",
+                      "path":  "releases/1.25.0/pack/valo-ocr.ps1",
                       "sha256":  "c4904338f429c4ec485cdb911650abb54883b442558526dafe4a74b313e4fea8"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-pad.cs",
+                      "path":  "releases/1.25.0/pack/valo-pad.cs",
                       "sha256":  "81f050bb3cb7dda99ce82e394e33a165f602fa0b88705cfb7533eb4ccb2e2999"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-pad.html",
+                      "path":  "releases/1.25.0/pack/valo-pad.html",
                       "sha256":  "a85ef72c1c429c967559c1220452ee2af0f1c869f754e5e19045a9177d825b7f"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-pad.ps1",
+                      "path":  "releases/1.25.0/pack/valo-pad.ps1",
                       "sha256":  "19db2fff310975dc47e026f9ddb7f7682e22a2d5c00fc7b4e63a1ac7517d3f4e"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-pad-app.cs",
+                      "path":  "releases/1.25.0/pack/valo-pad-app.cs",
                       "sha256":  "d7bf127b6181f7e56c64faa2f8b4a94ce3b136188db28d4837144edeb9664233"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-pad-app.ps1",
+                      "path":  "releases/1.25.0/pack/valo-pad-app.ps1",
                       "sha256":  "69e340808cde74cffa60698dfa2cd537b6cea02ca792999b020f9fb53189ce47"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-palette.ps1",
+                      "path":  "releases/1.25.0/pack/valo-palette.ps1",
                       "sha256":  "eca67b98d42668486ef537848ea5650d6b1e31cde980a8a1b7e4c0251abb4125"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-postupdate.ps1",
-                      "sha256":  "63fb7246005407f9f60bf4b68e979c76e4c08c414ee097bd41349518f567d80f"
+                      "path":  "releases/1.25.0/pack/valo-postupdate.ps1",
+                      "sha256":  "437c126a7b234f586932386422f976bc22b3324b0663e42b742df9f638c571a3"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-power.ps1",
+                      "path":  "releases/1.25.0/pack/valo-power.ps1",
                       "sha256":  "2159ad7d4a1f3064c3badffdc74e468add998f2a50c494954db385806a7301ee"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-search.ps1",
+                      "path":  "releases/1.25.0/pack/valo-search.ps1",
                       "sha256":  "ab9ff2889f272c792e630f41d66187daa16db87bc01744f675d4cb3dd667669e"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-shell.ps1",
-                      "sha256":  "cef05b94ef757a1ffe9f276ec829a281bd9f29178c189a2e9af3a127115802e5"
+                      "path":  "releases/1.25.0/pack/valo-shell.ps1",
+                      "sha256":  "68675d06edad28b7ed3057b64925234bcfe56c16123457f436eb9cf1ff59d999"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-connect.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-connect.wav",
                       "sha256":  "9310fccb1a91d582215aceb2ee16faae07a5d402cad6d3013dd4d8b5810d54f8"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-default.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-default.wav",
                       "sha256":  "a91f90d552541d6f68767db99c21e2face381e540f75b2f3ca14bd000404fc89"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-disconnect.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-disconnect.wav",
                       "sha256":  "e902474d7dc40aada2c03b6b6b475f7b086d70630d60ae29e5a11bb1e90c77ea"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-error.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-error.wav",
                       "sha256":  "bea4fb15cf04fd507202deca1f054ee158dc044702e5d0527f8214157248615d"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-exclamation.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-exclamation.wav",
                       "sha256":  "e93dcdb7aeca31425ce21e7df7637d9e5496bba214322632be7e3899091d9d50"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-logon.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-logon.wav",
                       "sha256":  "8eb12f77c90bd4f4b90326bcc4dbb79ff48a6a244a921362bd41f1c45371d461"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-notify.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-notify.wav",
                       "sha256":  "484d7f7659ba49c3ff476de8cd6ebed04798f4a1204a05d47bbb7cf03ecf56d4"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-snd-trash.wav",
+                      "path":  "releases/1.25.0/pack/valo-snd-trash.wav",
                       "sha256":  "ef529421bc20e6ffdc2ec215460f9c24353f395b61bf25c931ab5a6c028da088"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-sounds.ps1",
+                      "path":  "releases/1.25.0/pack/valo-sounds.ps1",
                       "sha256":  "7f8646c457562b340d8ec9bf40e8a747c1f855226fc931ed2cae6d919940b7a6"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-store.ps1",
+                      "path":  "releases/1.25.0/pack/valo-store.ps1",
                       "sha256":  "914cfc918ea75c3742965fa21fcbbc8a22aab7e9c744cbf234a9cdb57deb4d4e"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-sync.ps1",
+                      "path":  "releases/1.25.0/pack/valo-sync.ps1",
                       "sha256":  "c6555e06d4d0899999701018259fada28043978e25a01287a67864b279c1199f"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-toast.ps1",
+                      "path":  "releases/1.25.0/pack/valo-toast.ps1",
                       "sha256":  "e8e7aaedd573a46a21404db550601e5ec1059fb075695dde92fa4cb13a3ac8ec"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-travel.ps1",
+                      "path":  "releases/1.25.0/pack/valo-travel.ps1",
                       "sha256":  "2caf54e5953cc55f97bd8abaa5cf1767350c007f541255ac717a401250bc44ab"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ui.cs",
+                      "path":  "releases/1.25.0/pack/valo-ui.cs",
                       "sha256":  "e3dcb54c3a971504b35b52f01cc24e46d7703d2d0bb321cd09a331446e15e067"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ui2.cs",
-                      "sha256":  "6707442d4ac71e44fcecc953f60de886069850f988766df68c456ec08c66b7f2"
+                      "path":  "releases/1.25.0/pack/valo-ui2.cs",
+                      "sha256":  "c8b5f27be5e6bece4cbbd444f47db16b6cfcea51dd9bc9f649f0d7d382d1f77c"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ui3.cs",
+                      "path":  "releases/1.25.0/pack/valo-ui3.cs",
                       "sha256":  "6bddf98f51f05c080b7d651bb9ef4c5970d63c0e96eebe6b2a3c47b58e897739"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-ui4.cs",
-                      "sha256":  "dc0e59efffaa934bec53abb818a7d1726c76e567d03d6073e64cf1814b2bd296"
+                      "path":  "releases/1.25.0/pack/valo-ui4.cs",
+                      "sha256":  "0e2705bd216751f8261729653bf37f7e313a226cba79205ecce1564400451ee7"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-update.ps1",
+                      "path":  "releases/1.25.0/pack/valo-update.ps1",
                       "sha256":  "05697983e9c645bf46b6385f4bad8575fd48ee1e37ec874402e8574cf2e101e9"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/valo-wallpaper.ps1",
+                      "path":  "releases/1.25.0/pack/valo-wallpaper.ps1",
                       "sha256":  "5ddc8f0eb7cb94b0b962db96f162def0bca88d385dd7472f36daeb8c79483754"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/version.json",
-                      "sha256":  "789fcaf622c2941c4c9fa6952e4208491eaeaec35a6bcbb5e30e5a41a9a117ea"
+                      "path":  "releases/1.25.0/pack/version.json",
+                      "sha256":  "2bb639fb2756e1c56ccf0dd89ee05193c46e9cfcf375d7800307aa796966ecf1"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/weather.js",
+                      "path":  "releases/1.25.0/pack/weather.js",
                       "sha256":  "c970b5a89b63600ec7828336aadf3d4e17cca2cc5b03cc123786f33d602f5149"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/welcome.html",
+                      "path":  "releases/1.25.0/pack/welcome.html",
                       "sha256":  "244aa5903ea83b9feabd04523ada82f0c40c69bf1a5d660ea98827f584901531"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/zebar.js",
+                      "path":  "releases/1.25.0/pack/zebar.js",
                       "sha256":  "0288c33e57500768645fe011c16ab460c105efaa7977d44586731ced3d3d0a9a"
                   },
                   {
-                      "path":  "releases/1.24.0/pack/zpack.json",
-                      "sha256":  "04feb7fa5683f314347e17be579d2697388c71a3cff847d7df0c43ddf22d2ef6"
+                      "path":  "releases/1.25.0/pack/zpack.json",
+                      "sha256":  "a98124873e5c86f5c28682e98df2e5a3a291b76593a28413a7a9ef600b07c371"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/LivelyInfo.json",
                       "sha256":  "1f9f0a2ebbc1aae0c1b21ca8ac8f6d1cf77cc6818d6198204fe7899cda44cd08"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/LivelyProperties.json",
                       "sha256":  "6e62b5661fe21de0cdc29ba9cbc6557132d1add425f883cd211865209a3f4122"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/lock.png",
                       "sha256":  "fbb9318f44ce4d3a0164bce8acd71f735807a1192f7fee8718094e3e322cd04e"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/theme.js",
                       "sha256":  "4665eb64b323b0169c5876dae84e790db422a38c7b2ec5e92eb6a1f90ca9d5d6"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/thumbnail.png",
                       "sha256":  "2c8ddb2aa6e516074833ed53e329e99e5fd6fe3d7b9cb0378acb8b525dd742c1"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-field/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-field/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/LivelyInfo.json",
                       "sha256":  "ee53d39e41664da959c4ecb31b0fb03fd157754128b30c8c01431f5169490ce1"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/LivelyProperties.json",
                       "sha256":  "977046c456a382f792ddff410a2fd249b6aec223b51581fc195af0007b625504"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/lock.png",
                       "sha256":  "8081ef3b680cbd26ac85f0f898d49e9b05b968c381fcfaf56170c86f84e4fb8a"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/theme.js",
                       "sha256":  "d78d27895c12f27caf10402fd167fed1133415796b91068ec7a860712e292062"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/thumbnail.png",
                       "sha256":  "262ee7fb5f6dd2faf8acf79588bcc82148f78797a09328dd411d020c6a6298ed"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-graphite/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-graphite/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/LivelyInfo.json",
                       "sha256":  "5ef30c8cfb99828e702b4681351ec029b0aa181fe96404f3d6d38690f627a5aa"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/LivelyProperties.json",
                       "sha256":  "a72f89c3c51a6af8dc86b562d13b1716f489628751ddd3bcf5ab32612345950b"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/lock.png",
                       "sha256":  "7bb9fe23c9ee16af781ac16d7a73fa9cc62c44097ccbe8181122550c66fcfc60"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/theme.js",
                       "sha256":  "3b962a255c762ba6e8f48b8831ef2d0c2e257759784945e4b2c0e2ed64ada8d5"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/thumbnail.png",
                       "sha256":  "3446d87e9e3642521b674667e76e192d151e2ef8dbb004e1049643a10722fae2"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-latte/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-latte/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/LivelyInfo.json",
                       "sha256":  "02bdea02c452275ac55a951f47e5e58e5eb90ae72365c85a5eba37f0bbac4a78"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/LivelyProperties.json",
                       "sha256":  "1f0f32ed49c10f90aff26dfc5eeec545e7110f1fe65a52ad8afb97c628ba222d"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/lock.png",
                       "sha256":  "44233e84def8601b13c4c5670b9935aed47edb8706f1c0e16481650a212ff9b1"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/theme.js",
                       "sha256":  "b4e8747d769d8ea02547386112321b09bb12f31382902bb8551940a8c0db8118"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/thumbnail.png",
                       "sha256":  "a6bf39fecc02110ed4c28b190078bd75c70ab6a13ac26534adf280f797f26ef1"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-matcha/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-matcha/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/LivelyInfo.json",
                       "sha256":  "afbdc788612785a8122ccc058b34d0e1a70c86e29b707529a50ffe1177d3fb2c"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/LivelyProperties.json",
                       "sha256":  "bddd0093705fb2a82b93cb83aadc3cbb60691e3554b37b8cde382f6f046015a5"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/lock.png",
                       "sha256":  "77b47f455ef6aa7be502a1f16c44aeca75e1c0b9a09a2b1a2b45be065c6a5b26"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/theme.js",
                       "sha256":  "e444559bf7da07d5fd81d3a1e845dfc6aa3e5f35e03f758e2a423d929ce1d157"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/thumbnail.png",
                       "sha256":  "a6297f2805d6e637bbb78011869d2f2c5c994d7c04c4520b77151abb9b7b670f"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-night/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-night/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/LivelyInfo.json",
                       "sha256":  "b55cfde51cf5061e392220023591fda8586563a224824bd067251e7d14766b47"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/LivelyProperties.json",
                       "sha256":  "30f06646bb3aa7e25af0bbaa906c70417ed5daa47b29d1f94750a8af18dbff2d"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/lock.png",
                       "sha256":  "a91d7e3d2d0b13dcf3cd6ad9c896c4d3d691d23bb176010cef8e6ae4fda3a032"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/theme.js",
                       "sha256":  "1f8733430c5203d448b181ad7d250beda5ab374e8d7a581ce3030bc54dc9898b"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/thumbnail.png",
                       "sha256":  "ffd8a004ee728acf90c6a5531f1460ab8d1bed0f4fda18d309d8d81c54405823"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-orbit/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-orbit/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/LivelyInfo.json",
                       "sha256":  "811bca2f63af9abd02ab72c0d347123254a2887a850509a334e269ac3c019430"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/LivelyProperties.json",
                       "sha256":  "b73f55d9652c9666b5c310ce06f02ca21992ebfb2af7c18d5fda829bf8977b30"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/lock.png",
                       "sha256":  "16070862d6c0c7ade1e54a55d95e4fbf85a700d09635f142642d4ed3d754b018"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/theme.js",
                       "sha256":  "badea2f9728e903fe4ef50824a4da766c00cae0884a94ffc5bd5133618ef9b70"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/thumbnail.png",
                       "sha256":  "2783a9a28b568fe08c3e6c24f291555bfe9ab7603a15b87fad84fa3186e97c5c"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-pulse/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-pulse/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/LivelyInfo.json",
                       "sha256":  "7b64c68ffb22fa99d983f12bac2ede28ee89ec2282a727d6613e4f194a19c748"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/LivelyProperties.json",
                       "sha256":  "68e71f91b250ca4d3c4a36d43f47f18e3771d41d830f763edf839a597708a567"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/lock.png",
                       "sha256":  "06762dbe9869ad250c18dbb57fbcfb788fb6fd440762b3eb7b5eea7ad7b7b74d"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/theme.js",
                       "sha256":  "d1e0523c4317694506f99049df33871760967f58b1338d8f1826a9df032defac"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/thumbnail.png",
                       "sha256":  "8905dd0e8ae86af88daea9be51bbd318ec676e8a755fe7a26d59fe568d2ec32f"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sakura/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-sakura/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/index.html",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/index.html",
                       "sha256":  "f77f95a8650ae35b43c3ab07c5dd62991817330aeff64279198fbbd942d839e0"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/LivelyInfo.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/LivelyInfo.json",
                       "sha256":  "98e2975268b6b3227ed1b1c51dd5b44105712a922bb0d203704e184f6fab601d"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/LivelyProperties.json",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/LivelyProperties.json",
                       "sha256":  "974756f921303430f9fd2316e76fc32a3864c866b3950f57fc663b2851557a57"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/lock.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/lock.png",
                       "sha256":  "5f37e9d6600443af6cd20951ade6c93eadba10147cf48ec24bac90a921e1708e"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/theme.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/theme.js",
                       "sha256":  "f0ef35c67f94f4708e78ba32232c9aceb209af8447e32090334a33f60a85e1fa"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/thumbnail.png",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/thumbnail.png",
                       "sha256":  "063ce9ee8389020abf6e2db5ec53c98766589c175905e75d0ff2fc13b1b01393"
                   },
                   {
-                      "path":  "releases/1.24.0/wallpapers/valo-sunset/wallpaper.js",
+                      "path":  "releases/1.25.0/wallpapers/valo-sunset/wallpaper.js",
                       "sha256":  "5cda84700b1d10580f53b812d15655faa5a9347a1ceda054ace355baadfa9989"
                   }
               ]

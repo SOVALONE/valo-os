@@ -1,4 +1,4 @@
-// valo.os helper, part 2 (compiled with valo-shell.ps1 + valo-ui.cs):
+﻿// valo.os helper, part 2 (compiled with valo-shell.ps1 + valo-ui.cs):
 //   AudioMix   - per-app volume, output devices, default device switch (Core Audio)
 //   SysMon     - CPU / RAM / temperature samples
 //   ValoWatch  - hot corners, game mode (fullscreen app), idle (screensaver), virtual desktops
@@ -120,7 +120,7 @@ public static class DeskKeeper {
     }
 }
 public static class Emit {
-    public static void Line(string json) { try { Console.Out.WriteLine(json); Console.Out.Flush(); } catch { } }
+    public static void Line(string json) { try { Console.Out.WriteLine(json); Console.Out.Flush(); } catch { } DockPipe.Write(json); }
     public static string Q(string s) {
         if (s == null) return "null";
         StringBuilder b = new StringBuilder("\"");
@@ -416,6 +416,7 @@ public static class ValoWatch {
     public static volatile bool Game = false, Idle = false;
     public static int MicLast = -2; static int micTick = 0;
     static int lastDeskN = -1, lastDeskCur = -1;
+    public static void ResendDesks() { lastDeskN = -1; }
 
     public static void Start() {
         Thread t = new Thread(Loop); t.IsBackground = true; t.Start();

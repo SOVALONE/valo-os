@@ -285,8 +285,7 @@ public static class ValoShell {
     static bool dockShown = true;
     static void SendVis(bool show) {
         dockShown = show;
-        Console.Out.WriteLine(show ? "{\"type\":\"dockvis\",\"show\":true}" : "{\"type\":\"dockvis\",\"show\":false}");
-        Console.Out.Flush();
+        Emit.Line(show ? "{\"type\":\"dockvis\",\"show\":true}" : "{\"type\":\"dockvis\",\"show\":false}");
     }
     // overlap + hide: show the dock when the cursor touches the bottom edge, hide it after the cursor leaves the dock (and its preview)
     public static void StartDockWatch() {
@@ -318,7 +317,7 @@ public static class ValoShell {
     static IntPtr dockBar = IntPtr.Zero, dockWin = IntPtr.Zero;
     static int dockH = 0;
     static readonly object dockLock = new object();
-    public static IntPtr DockWindow() { return FindWindow("Tauri Window", "Zebar - quill / dock"); }
+    public static IntPtr DockWindow() { IntPtr d = FindWindow("Tauri Window", "Zebar - quill / dock"); if (d == IntPtr.Zero) d = FindWindow(null, "valo dock"); return d; }
     public static bool DockOrigin(out int x, out int y) {
         x = 0; y = 0; RECT r;
         IntPtr d = DockWindow();
@@ -406,77 +405,79 @@ public static class ValoShell {
         Thread t = new Thread(delegate () { while (true) { Thread.Sleep(1500); if (SysMon.On) Emit.Line(SysMon.Sample()); } });
         t.IsBackground = true; t.Start();
     }
+    // one command line from the dock widget (stdin) or from valo.exe's dock (pipe "valo-dock")
+    public static void HandleLine(string line) {
+                string c = line.Trim().TrimStart('\uFEFF');
+                if (c.StartsWith("state ")) { BarBridge.Write(c.Substring(6)); return; }   // for the C# bar (valo.exe)
+                if (!c.StartsWith("preview")) try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "valo-shell.log"), DateTime.Now.ToString("HH:mm:ss") + " cmd " + c + "\r\n"); } catch { }
+                // latency-sensitive commands run right here, the rest goes to the script loop
+                try {
+                    if (c.StartsWith("preview")) { PreviewForm.Cmd(c); return; }
+                    if (c.StartsWith("activate ")) { PreviewForm.Cmd("preview hide"); Activate(long.Parse(c.Substring(9))); return; }
+                    if (c.StartsWith("min ")) { Minimize(long.Parse(c.Substring(4))); return; }
+                    if (c == "emptytrash") { EmptyTrash(); return; }
+                    if (c.StartsWith("colors ")) { string[] a = c.Split(' '); if (a.Length >= 5) { ValoUi.SetColors(a[1], a[2], a[3], a[4]); try { System.IO.File.WriteAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "valo\\theme.json"), "{\"bg\":\"" + a[1] + "\",\"fg\":\"" + a[2] + "\",\"accent\":\"" + a[3] + "\",\"muted\":\"" + a[4] + "\"}"); } catch { } } return; }
+                    if (c.StartsWith("features ")) {
+                        string f = c.Substring(9);
+                        ValoUi.AltTabOn = !f.Contains("alttab=0"); ValoUi.ClipOn = !f.Contains("clip=0"); ValoUi.ShotOn = !f.Contains("shot=0"); ValoUi.EmojiOn = !f.Contains("emoji=0");
+                        return;
+                    }
+                    // part 2: mixer, monitor, warm screen, typing, corners, game mode, screensaver, zones, desktops
+                    if (c.StartsWith("audio ")) {
+                        string[] a = c.Split(new char[] { ' ' }, 4);
+                        if (a[1] == "vol" && a.Length > 3) AudioMix.SetVol(uint.Parse(a[2]), int.Parse(a[3]));
+                        else if (a[1] == "mute" && a.Length > 3) AudioMix.SetMute(uint.Parse(a[2]), a[3] == "1");
+                        else if (a[1] == "default" && a.Length > 2) AudioMix.SetDefault(c.Substring(14));
+                        Emit.Line(AudioMix.List());
+                        return;
+                    }
+                    if (c.StartsWith("mic ")) {   // mic list | vol N | mute 0/1 | toggle | default <id>
+                        string[] a = c.Split(new char[] { ' ' }, 3);
+                        if (a[1] == "vol" && a.Length > 2) AudioMix.MicSetVol(int.Parse(a[2]));
+                        else if (a[1] == "mute" && a.Length > 2) AudioMix.MicSetMute(a[2] == "1");
+                        else if (a[1] == "toggle") AudioMix.MicToggle();
+                        else if (a[1] == "default" && a.Length > 2) AudioMix.SetDefault(a[2]);
+                        ValoWatch.MicLast = AudioMix.MicMuteState(); Emit.Line(AudioMix.MicList());
+                        return;
+                    }
+                    if (c.StartsWith("sysmon ")) { SysMon.On = c.EndsWith("on"); return; }
+                    if (c.StartsWith("warm ")) { bool ok = Gamma.Apply(int.Parse(c.Substring(5))); Emit.Line("{\"type\":\"warm\",\"ok\":" + (ok ? "true" : "false") + ",\"value\":" + Gamma.Warm + "}"); return; }
+                    if (c.StartsWith("type ")) { Typer.Type(c.Substring(5)); return; }
+                    if (c.StartsWith("corners ")) { string[] a = c.Split(' '); if (a.Length >= 5) ValoWatch.Corners = new string[] { a[1], a[2], a[3], a[4] }; return; }
+                    if (c.StartsWith("gameauto ")) { ValoWatch.GameAuto = c.EndsWith("1"); return; }
+                    if (c.StartsWith("saver ")) { int m; if (int.TryParse(c.Substring(6), out m)) ValoWatch.SaverMin = m; return; }
+                    if (c.StartsWith("zones ")) { ZoneForm.ZoneLayout = c.Substring(6).Trim(); return; }
+                    if (c.StartsWith("deskicons ")) { bool show = c.EndsWith("1"); ValoUi.Post(delegate { DeskIcons.Set(show); }); return; }
+                    if (c.StartsWith("desk ")) { int d; if (int.TryParse(c.Substring(5), out d)) ValoWatch.GoDesk(d); return; }
+                    if (c == "desknew") { ValoWatch.NewDesk(); return; }
+                    if (c == "bt") { Emit.Line(BtBattery.List()); return; }
+                    // part 3
+                    if (c.StartsWith("feat2 ")) { Feat.Set(c.Substring(6)); return; }
+                    if (c.StartsWith("trtarget ")) { Feat.TrTarget = c.Substring(9).Trim(); return; }
+                    if (c.StartsWith("recfmt ")) { Feat.RecFormat = c.Substring(7).Trim(); return; }
+                    if (c == "nextlang") { Watch3.NextLang(); return; }
+                    if (c == "recstop") { Recorder.Stop(); return; }
+                    if (c == "dlsortnow") { int n = Downloads.SortNow(); Emit.Line("{\"type\":\"dlsort\",\"moved\":" + n + "}"); return; }
+                    if (c.StartsWith("backup ")) { Backup.Set(c.Substring(7)); return; }
+                    if (c == "backupnow") { Backup.Run(); return; }
+                    if (c == "ffmpeg?") { Emit.Line("{\"type\":\"ffmpeg\",\"ok\":" + (Recorder.FFmpeg() != null ? "true" : "false") + "}"); return; }
+                    if (c.StartsWith("barstyle ")) { BarSticky = c.EndsWith("1"); Commands.Enqueue("popups"); return; }
+                    if (c.StartsWith("dock ")) {
+                        string[] a = c.Split(' ');
+                        Overlap = a.Length > 1 && a[1] == "1";
+                        int fw = 0; if (a.Length > 2) int.TryParse(a[2], out fw); FitW = fw;
+                        DockHide = a.Length > 3 && a[3] == "1";
+                        Commands.Enqueue("dockchanged");
+                        return;
+                    }
+                } catch { }
+                Commands.Enqueue(line);
+    }
     public static void StartStdinReader() {
         Thread t = new Thread(delegate () {
             try {
                 string line;
-                while ((line = Console.In.ReadLine()) != null) {
-                    string c = line.Trim().TrimStart('\uFEFF');
-                    if (c.StartsWith("state ")) { BarBridge.Write(c.Substring(6)); continue; }   // for the C# bar (valo.exe)
-                    if (!c.StartsWith("preview")) try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "valo-shell.log"), DateTime.Now.ToString("HH:mm:ss") + " cmd " + c + "\r\n"); } catch { }
-                    // latency-sensitive commands run right here, the rest goes to the script loop
-                    try {
-                        if (c.StartsWith("preview")) { PreviewForm.Cmd(c); continue; }
-                        if (c.StartsWith("activate ")) { PreviewForm.Cmd("preview hide"); Activate(long.Parse(c.Substring(9))); continue; }
-                        if (c.StartsWith("min ")) { Minimize(long.Parse(c.Substring(4))); continue; }
-                        if (c == "emptytrash") { EmptyTrash(); continue; }
-                        if (c.StartsWith("colors ")) { string[] a = c.Split(' '); if (a.Length >= 5) { ValoUi.SetColors(a[1], a[2], a[3], a[4]); try { System.IO.File.WriteAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "valo\\theme.json"), "{\"bg\":\"" + a[1] + "\",\"fg\":\"" + a[2] + "\",\"accent\":\"" + a[3] + "\",\"muted\":\"" + a[4] + "\"}"); } catch { } } continue; }
-                        if (c.StartsWith("features ")) {
-                            string f = c.Substring(9);
-                            ValoUi.AltTabOn = !f.Contains("alttab=0"); ValoUi.ClipOn = !f.Contains("clip=0"); ValoUi.ShotOn = !f.Contains("shot=0"); ValoUi.EmojiOn = !f.Contains("emoji=0");
-                            continue;
-                        }
-                        // part 2: mixer, monitor, warm screen, typing, corners, game mode, screensaver, zones, desktops
-                        if (c.StartsWith("audio ")) {
-                            string[] a = c.Split(new char[] { ' ' }, 4);
-                            if (a[1] == "vol" && a.Length > 3) AudioMix.SetVol(uint.Parse(a[2]), int.Parse(a[3]));
-                            else if (a[1] == "mute" && a.Length > 3) AudioMix.SetMute(uint.Parse(a[2]), a[3] == "1");
-                            else if (a[1] == "default" && a.Length > 2) AudioMix.SetDefault(c.Substring(14));
-                            Emit.Line(AudioMix.List());
-                            continue;
-                        }
-                        if (c.StartsWith("mic ")) {   // mic list | vol N | mute 0/1 | toggle | default <id>
-                            string[] a = c.Split(new char[] { ' ' }, 3);
-                            if (a[1] == "vol" && a.Length > 2) AudioMix.MicSetVol(int.Parse(a[2]));
-                            else if (a[1] == "mute" && a.Length > 2) AudioMix.MicSetMute(a[2] == "1");
-                            else if (a[1] == "toggle") AudioMix.MicToggle();
-                            else if (a[1] == "default" && a.Length > 2) AudioMix.SetDefault(a[2]);
-                            ValoWatch.MicLast = AudioMix.MicMuteState(); Emit.Line(AudioMix.MicList());
-                            continue;
-                        }
-                        if (c.StartsWith("sysmon ")) { SysMon.On = c.EndsWith("on"); continue; }
-                        if (c.StartsWith("warm ")) { bool ok = Gamma.Apply(int.Parse(c.Substring(5))); Emit.Line("{\"type\":\"warm\",\"ok\":" + (ok ? "true" : "false") + ",\"value\":" + Gamma.Warm + "}"); continue; }
-                        if (c.StartsWith("type ")) { Typer.Type(c.Substring(5)); continue; }
-                        if (c.StartsWith("corners ")) { string[] a = c.Split(' '); if (a.Length >= 5) ValoWatch.Corners = new string[] { a[1], a[2], a[3], a[4] }; continue; }
-                        if (c.StartsWith("gameauto ")) { ValoWatch.GameAuto = c.EndsWith("1"); continue; }
-                        if (c.StartsWith("saver ")) { int m; if (int.TryParse(c.Substring(6), out m)) ValoWatch.SaverMin = m; continue; }
-                        if (c.StartsWith("zones ")) { ZoneForm.ZoneLayout = c.Substring(6).Trim(); continue; }
-                        if (c.StartsWith("deskicons ")) { bool show = c.EndsWith("1"); ValoUi.Post(delegate { DeskIcons.Set(show); }); continue; }
-                        if (c.StartsWith("desk ")) { int d; if (int.TryParse(c.Substring(5), out d)) ValoWatch.GoDesk(d); continue; }
-                        if (c == "desknew") { ValoWatch.NewDesk(); continue; }
-                        if (c == "bt") { Emit.Line(BtBattery.List()); continue; }
-                        // part 3
-                        if (c.StartsWith("feat2 ")) { Feat.Set(c.Substring(6)); continue; }
-                        if (c.StartsWith("trtarget ")) { Feat.TrTarget = c.Substring(9).Trim(); continue; }
-                        if (c.StartsWith("recfmt ")) { Feat.RecFormat = c.Substring(7).Trim(); continue; }
-                        if (c == "nextlang") { Watch3.NextLang(); continue; }
-                        if (c == "recstop") { Recorder.Stop(); continue; }
-                        if (c == "dlsortnow") { int n = Downloads.SortNow(); Emit.Line("{\"type\":\"dlsort\",\"moved\":" + n + "}"); continue; }
-                        if (c.StartsWith("backup ")) { Backup.Set(c.Substring(7)); continue; }
-                        if (c == "backupnow") { Backup.Run(); continue; }
-                        if (c == "ffmpeg?") { Emit.Line("{\"type\":\"ffmpeg\",\"ok\":" + (Recorder.FFmpeg() != null ? "true" : "false") + "}"); continue; }
-                        if (c.StartsWith("barstyle ")) { BarSticky = c.EndsWith("1"); Commands.Enqueue("popups"); continue; }
-                        if (c.StartsWith("dock ")) {
-                            string[] a = c.Split(' ');
-                            Overlap = a.Length > 1 && a[1] == "1";
-                            int fw = 0; if (a.Length > 2) int.TryParse(a[2], out fw); FitW = fw;
-                            DockHide = a.Length > 3 && a[3] == "1";
-                            Commands.Enqueue("dockchanged");
-                            continue;
-                        }
-                    } catch { }
-                    Commands.Enqueue(line);
-                }
+                while ((line = Console.In.ReadLine()) != null) HandleLine(line);
             } catch { }
             Commands.Enqueue("parent-gone");
         });
@@ -565,6 +566,7 @@ public class PreviewForm : WF.Form {
         timer.Interval = 100; timer.Tick += delegate { TickHide(); }; timer.Start();
     }
     protected override bool ShowWithoutActivation { get { return true; } }
+    protected override void WndProc(ref WF.Message m) { if (m.Msg == 0x112 && ((long)m.WParam & 0xFFF0) == 0xF020) return; base.WndProc(ref m); }   // SC_MINIMIZE: never
     protected override WF.CreateParams CreateParams {
         get { WF.CreateParams p = base.CreateParams; p.ExStyle |= 0x08000088; return p; }   // NOACTIVATE | TOOLWINDOW | TOPMOST
     }
@@ -639,6 +641,7 @@ public class PreviewForm : WF.Form {
         }
         int W = cx - gap + pad, H = pad * 2 + head + imgH;
         int L = Math.Max(S(6), Math.Min(sw - W - S(6), anchorX - W / 2)), T = anchorTop - H - S(8);
+        if (IsIconic(Handle)) WindowState = WF.FormWindowState.Normal;   // something minimized it ("minimize all" without Explorer): restore first
         Bounds = new SD.Rectangle(L, T, W, H);
         pvBounds = Bounds; pvShown = true;
         BackColor = bg;
@@ -704,7 +707,7 @@ public class PreviewForm : WF.Form {
 '@
 # UI parts (Alt+Tab, clipboard history, screenshots) live in valo-ui.cs next to this script
 foreach ($ui in Get-ChildItem (Join-Path $PSScriptRoot 'valo-ui*.cs') | Sort-Object Name) { $valoCs += "`n" + [IO.File]::ReadAllText($ui.FullName) }
-Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms, Microsoft.VisualBasic -TypeDefinition $valoCs
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms, Microsoft.VisualBasic, System.Core -TypeDefinition $valoCs
 [Feat]::Pack = $PSScriptRoot
 
 if ($RestoreTaskbar) { [ValoShell]::ShowTaskbar(); return }
@@ -721,7 +724,7 @@ Set-Content $pidFile $PID
 
 function Log($m) { Add-Content -LiteralPath "$env:TEMP\valo-shell.log" -Value ((Get-Date -f 'HH:mm:ss') + ' ' + $m) }
 trap { Log ("error: " + $_ + ' @' + $_.InvocationInfo.ScriptLineNumber); continue }
-function Send($obj) { [Console]::Out.WriteLine(($obj | ConvertTo-Json -Compress -Depth 4)); [Console]::Out.Flush() }
+function Send($obj) { [Emit]::Line(($obj | ConvertTo-Json -Compress -Depth 4)) }
 
 $hideTaskbar = $true
 Log 'helper started'
@@ -729,7 +732,7 @@ Log 'hook...'; [ValoShell]::StartKeyHook(); Log 'hook ok'
 [PreviewForm]::Start(); Log 'preview ok'
 [ValoShell]::StartStdinReader()
 [ValoShell]::StartDockWatch()
-[ValoWatch]::Start(); [BarBridge]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start(); [DeskKeeper]::Start()
+[ValoWatch]::Start(); [BarBridge]::Start(); [DockPipe]::Start(); [ValoShell]::StartSysMon(); [Watch3]::Start(); [PadWatch]::Start(); [TrayGuard]::Start(); [DeskKeeper]::Start()
 $last = ''
 $iconsSent = @{}
 $tick = 0
@@ -767,6 +770,7 @@ while ($true) {
     }
     $ev = $null
     while ([ValoShell]::Events.TryDequeue([ref]$ev)) { Send @{ type = 'win' } }
+    if ([DockPipe]::TakeFresh()) { $last = ''; $iconsSent = @{}; $lastTrash = -2; [ValoWatch]::ResendDesks() }   # valo.exe dock (re)connected
 
     if ($hideTaskbar -and ($tick % 5 -eq 0) -and [ValoShell]::TaskbarVisible()) { [ValoShell]::HideTaskbar(); Log 'taskbar hidden' }
     if ($hideTaskbar -and ($tick % 10 -eq 0) -and [ValoShell]::EnsureAutoHide()) { Log 'auto-hide re-enabled' }
@@ -788,7 +792,7 @@ while ($true) {
         }
     }
     $json = ConvertTo-Json -InputObject @($wins | ForEach-Object { [ordered]@{ h = $_.hwnd; t = $_.title; exe = $_.exe; a = $_.aumid; d = $_.desc; min = $_.min; fg = $_.fg } }) -Compress -Depth 3
-    if ($json -ne $last) { $last = $json; [Console]::Out.WriteLine('{"type":"windows","list":' + $json + '}'); [Console]::Out.Flush() }
+    if ($json -ne $last) { $last = $json; [Emit]::Line('{"type":"windows","list":' + $json + '}') }
 
     if ($tick % 30 -eq 0) { Log ("tick $tick wins $($wins.Count) tbVisible $([ValoShell]::TaskbarVisible())") }
     $tick++

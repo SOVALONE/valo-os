@@ -22,6 +22,7 @@ namespace Valo {
             try {
                 if (cmd == "shell") { Keeper.Run(Array.IndexOf(args, "--nostartup") < 0); return 0; }
                 if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
+                if (cmd == "dock") { Out(Dock.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "kiosk") { Out(Kiosk.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
             } catch (Exception e) {
                 Log.Write("fatal " + cmd + ": " + e);
@@ -29,7 +30,7 @@ namespace Valo {
                 Out("{\"ok\":false,\"error\":" + Json.Str(e.Message) + "}");
                 return 1;
             }
-            Out("{\"ok\":false,\"error\":\"usage: valo.exe shell | bar [install|remove|status] | kiosk status|on|off|enter|desktop\"}");
+            Out("{\"ok\":false,\"error\":\"usage: valo.exe shell | bar [install|remove|status] | dock install|remove|status | kiosk status|on|off|enter|desktop\"}");
             return 2;
         }
         static void Out(string s) {
@@ -307,6 +308,9 @@ namespace Valo {
         // nobody keeps room for the docked bar either: maximized windows went under it
         public static string FixWorkArea() {
             var bars = new List<W.RECT>();
+            var docks = new List<W.RECT>();
+            W.EnumWindows((h, l) => { if (W.IsWindowVisible(h) && W.Title(h) == "valo dock") { W.RECT r; W.GetWindowRect(h, out r); docks.Add(r); } return true; }, IntPtr.Zero);
+            BarState.Load(); if (BarState.Bool("theme", "dockOverlap")) docks.Clear();
             W.EnumWindows((h, l) => {
                 if (W.IsWindowVisible(h) && (W.ProcName(h) == "zebar" || W.Title(h) == "valo bar")) { W.RECT r; W.GetWindowRect(h, out r); bars.Add(r); }
                 return true;
@@ -319,7 +323,12 @@ namespace Valo {
                     int bw = b.R - b.L, bh = b.B - b.T;
                     if (Math.Abs(b.T - i.mon.T) <= 2 && bw >= w * 0.9 && bh > 10 && bh < 140 && b.L < i.mon.R && b.R > i.mon.L) top = Math.Max(top, b.B);
                 }
-                var want = new W.RECT { L = i.mon.L, T = top, R = i.mon.R, B = i.mon.B };
+                int bottom = i.mon.B;
+                foreach (W.RECT dk in docks) {   // valo.exe dock, full width on the bottom edge = it keeps its strip (overlap mode is narrower)
+                    int dw = dk.R - dk.L, dh = dk.B - dk.T;
+                    if (Math.Abs(dk.B - i.mon.B) <= 2 && dw >= w * 0.9 && dh > 10 && dh < 160 && dk.L < i.mon.R && dk.R > i.mon.L) bottom = Math.Min(bottom, dk.T);
+                }
+                var want = new W.RECT { L = i.mon.L, T = top, R = i.mon.R, B = bottom };
                 if (i.work.L != want.L || i.work.T != want.T || i.work.R != want.R || i.work.B != want.B) {
                     W.SystemParametersInfo(0x2F, 0, ref want, 2);   // SPI_SETWORKAREA, SPIF_SENDCHANGE
                     done += want.L + "," + want.T + "," + want.R + "," + want.B + " ";

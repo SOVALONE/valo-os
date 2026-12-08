@@ -25,6 +25,8 @@ namespace Valo {
         static readonly string file = Path.Combine(Paths.Data, "bar-state.json");
         static DateTime stamp;
         public static Dictionary<string, object> S = new Dictionary<string, object>();
+        public static int Version;   // the bar and the dock share this class (one process): each keeps the version it has seen
+        public static bool Changed(ref int seen) { Load(); if (seen == Version) return false; seen = Version; return true; }
         public static bool Load() {
             try {
                 if (!File.Exists(file)) return false;
@@ -32,7 +34,7 @@ namespace Valo {
                 string txt = File.ReadAllText(file, Encoding.UTF8);
                 var s = new JavaScriptSerializer { MaxJsonLength = 4 << 20 }.Deserialize<Dictionary<string, object>>(txt);
                 if (s == null) return false;
-                S = s; stamp = t; return true;
+                S = s; stamp = t; Version++; return true;
             } catch { return false; }
         }
         public static object Get(params string[] path) {
@@ -237,7 +239,7 @@ namespace Valo {
         readonly ToolTip tip = new ToolTip { InitialDelay = 500, ReshowDelay = 200, AutoPopDelay = 8000, ShowAlways = true };
         string tipShown = ""; FontFamily ff; uint abMsg;
         int batPct = -1; bool batCharge, batNone; int vol = -1; bool muted; long pomoDone; string pomoPhase;
-        string lastSig = "";
+        string lastSig = ""; int stateSeen = -1;
 
         public BarForm() {
             Text = "valo bar"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true;
@@ -304,7 +306,7 @@ namespace Valo {
 
         void Tick() {
             if (!gameHidden && W.IsIconic(Handle)) { W.ShowWindow(Handle, 4); Place(); Draw(); }   // somebody minimized all windows: the bar stays
-            if (BarState.Load()) {
+            if (BarState.Changed(ref stateSeen)) {
                 var nt = Theme.FromState();
                 bool resize = nt.Sticky != th.Sticky || nt.Size != th.Size; th = nt;
                 if (resize) Place();
@@ -557,7 +559,7 @@ namespace Valo {
             g.Restore(st);
         }
 
-        static GraphicsPath Round(RectangleF r, float rad) {
+        internal static GraphicsPath Round(RectangleF r, float rad) {
             var p = new GraphicsPath(); float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
             if (d <= 0.5f) { p.AddRectangle(r); return p; }
             p.AddArc(r.Left, r.Top, d, d, 180, 90); p.AddArc(r.Right - d, r.Top, d, d, 270, 90);
@@ -565,8 +567,8 @@ namespace Valo {
             return p;
         }
         static readonly StringFormat SF = (StringFormat)StringFormat.GenericTypographic.Clone();
-        static SizeF Measure(Graphics g, string t, Font f) { SF.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces; return g.MeasureString(t, f, 10000, SF); }
-        static void DrawText(Graphics g, string t, Font f, Color c, float x, float cy) {
+        internal static SizeF Measure(Graphics g, string t, Font f) { SF.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces; return g.MeasureString(t, f, 10000, SF); }
+        internal static void DrawText(Graphics g, string t, Font f, Color c, float x, float cy) {
             SizeF sz = Measure(g, t, f);
             using (var b = new SolidBrush(c)) g.DrawString(t, f, b, x, cy - sz.Height / 2, SF);
         }
@@ -640,11 +642,19 @@ namespace Valo {
             if (!created) return;
             W.SetProcessDPIAware();
             Application.EnableVisualStyles();
-            Log.Write("bar start");
+            Log.Write("bar start" + (Dock.Enabled ? " + dock" : ""));
+            if (Dock.Enabled) { try { new DockForm().Show(); } catch (Exception e) { Log.Write("dock: " + e); } }   // the C# dock (1.25.0) lives in the bar process
             Application.Run(new BarForm());
             GC.KeepAlive(mx);
         }
         public static bool Running() { Mutex m; if (Mutex.TryOpenExisting("valo-bar", out m)) { m.Dispose(); return true; } return false; }
+        // close the running bar (and dock) and start it again, e.g. after the dock was switched on / off
+        public static void Restart() {
+            IntPtr bw = W.FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, "valo bar");
+            if (bw != IntPtr.Zero) W.PostMessage(bw, 0x10, IntPtr.Zero, IntPtr.Zero);
+            for (int i = 0; i < 30 && Running(); i++) Thread.Sleep(100);
+            Process.Start(new ProcessStartInfo(Paths.Exe, "bar") { UseShellExecute = true });
+        }
         // valo.exe bar install: this bar starts at sign-in instead of Zebar's bar.html (Zebar keeps the other widgets)
         // valo.exe bar remove:  back to Zebar's bar (rollback, uninstall)
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

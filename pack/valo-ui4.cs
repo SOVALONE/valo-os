@@ -166,3 +166,35 @@ public static class BarBridge {
         t.IsBackground = true; t.Start();
     }
 }
+// ---- pipe "valo-dock" for valo.exe's dock (1.25.0): it gets every event line the Zebar widgets get (windows, icons,
+// trash, desktops, dock visibility) and sends the same commands (activate, min, close, preview, desk, dock mode...)
+public static class DockPipe {
+    static readonly object gate = new object();
+    static System.IO.StreamWriter w;
+    static volatile bool fresh;
+    public static bool TakeFresh() { if (!fresh) return false; fresh = false; return true; }
+    public static void Write(string line) {
+        if (w == null) return;
+        lock (gate) { try { if (w != null) { w.Write(line + "\n"); w.Flush(); } } catch { w = null; } }
+    }
+    public static void Start() {
+        System.Threading.Thread t = new System.Threading.Thread(delegate () {
+            while (true) {
+                try {
+                    using (var s = new System.IO.Pipes.NamedPipeServerStream("valo-dock", System.IO.Pipes.PipeDirection.InOut, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous)) {   // async: a pending read must not block writes
+                        s.WaitForConnection();
+                        var r = new System.IO.StreamReader(s, new System.Text.UTF8Encoding(false));
+                        lock (gate) w = new System.IO.StreamWriter(s, new System.Text.UTF8Encoding(false));
+                        string line;
+                        while ((line = r.ReadLine()) != null) {
+                            if (line.Trim() == "dockhello") { fresh = true; continue; }
+                            ValoShell.HandleLine(line);
+                        }
+                        lock (gate) w = null;
+                    }
+                } catch { lock (gate) w = null; System.Threading.Thread.Sleep(1000); }
+            }
+        });
+        t.IsBackground = true; t.Start();
+    }
+}
