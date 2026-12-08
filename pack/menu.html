@@ -734,6 +734,7 @@
         }
       }
       renderFiles(box);
+      renderKiosk(box);
       renderBackup();
     }
     // Files (FilesCommunity.Files) as the default file manager: not a pref — the state lives in the registry (valo-files.ps1)
@@ -758,6 +759,28 @@
         filesSt = await filesPs('-Status'); localStorage.setItem('valo.filesDefault', filesSt?.default ? '1' : '0'); show();
       };
       filesSt = await filesPs('-Status'); localStorage.setItem('valo.filesDefault', filesSt?.default ? '1' : '0'); show();
+    }
+    // kiosk mode: valo is the Windows shell instead of Explorer (valo-kiosk.ps1; state in HKCU Winlogon\Shell)
+    const kioskPs = (...a) => zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-kiosk.ps1', ...a]).then(r => { try { return JSON.parse((r?.stdout || '').trim()); } catch { return null; } }).catch(() => null);
+    let kioskSt = null;
+    async function renderKiosk(box) {
+      const el = document.createElement('div'); el.className = 'sw' + (kioskSt?.on ? ' on' : '');
+      el.innerHTML = '<div class="tx"><span>Режим кіоска — тільки valo, без провідника Windows</span><small></small></div><i class="tg"></i>';
+      const sub = el.querySelector('small');
+      const s = document.createElement('div'); s.className = 'sub';
+      s.innerHTML = '<button data-k="now"></button><span class="note">аварійний вихід: Ctrl+Alt+Del → Диспетчер завдань → Запустити нове завдання → <b>valo-off</b></span>';
+      const now = s.querySelector('button');
+      const show = () => {
+        el.classList.toggle('on', !!kioskSt?.on);
+        sub.textContent = !kioskSt ? 'перевіряю…' : kioskSt.on ? 'з наступного входу в систему: без робочого столу, панелі задач і «Пуск» Windows' : 'valo замість провідника Windows; лише для вашого облікового запису';
+        now.textContent = kioskSt?.active ? 'Повернути Windows на цей сеанс' : 'Увімкнути вже зараз';
+        now.style.display = kioskSt && (kioskSt.on || kioskSt.active) ? '' : 'none';
+      };
+      const refresh = async () => { kioskSt = await kioskPs('-Status'); show(); };
+      show(); box.append(el); box.append(s);
+      el.onclick = async () => { sub.textContent = 'зачекайте…'; await kioskPs(kioskSt?.on ? '-Off' : '-On'); refresh(); };
+      now.onclick = async () => { now.textContent = 'зачекайте…'; await kioskPs(kioskSt?.active ? '-Desktop' : '-Enter'); refresh(); };
+      refresh();
     }
     function renderBackup() {
       const box = $('bkList'); box.innerHTML = '';

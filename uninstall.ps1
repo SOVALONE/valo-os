@@ -21,6 +21,11 @@ Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\
 Add-Type 'using System; using System.Runtime.InteropServices; public static class ValoGammaReset { [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [DllImport("gdi32.dll")] static extern bool SetDeviceGammaRamp(IntPtr dc, ushort[] r); public static void Reset() { ushort[] r = new ushort[768]; for (int i = 0; i < 256; i++) { r[i] = r[256 + i] = r[512 + i] = (ushort)(i * 257); } SetDeviceGammaRamp(GetDC(IntPtr.Zero), r); } }'
 [ValoGammaReset]::Reset()
 
+# kiosk mode: Windows Explorer is the shell again (and the desktop comes back now if it was off)
+$wl = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
+if ("$((Get-ItemProperty $wl -Name Shell).Shell)" -like '*valo-kiosk*') { Remove-ItemProperty $wl -Name Shell; Say 'режим кіоска вимкнено' }
+Remove-Item (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\valo-off.cmd') -Force
+if (-not (Get-Process explorer)) { Start-Process "$env:SystemRoot\explorer.exe" }
 # autostart
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Remove-ItemProperty $run -Name 'valo-bar', 'valo-taskbar', 'valo-link'
