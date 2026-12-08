@@ -9,7 +9,7 @@ function Say($m, $c = 'Magenta') { Write-Host "  valo.os  " -ForegroundColor $c 
 Write-Host ''; Say 'видалення valo.os'; Write-Host ''
 
 # stop the panel and its helper
-Get-Process zebar, valo-link | Stop-Process -Force
+Get-Process zebar, valo-link, valo | Stop-Process -Force
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*valo-shell.ps1*' -or $_.CommandLine -like '*valo-link.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
 # put back what valo.os changed
@@ -23,7 +23,7 @@ Add-Type 'using System; using System.Runtime.InteropServices; public static clas
 
 # kiosk mode: Windows Explorer is the shell again (and the desktop comes back now if it was off)
 $wl = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
-if ("$((Get-ItemProperty $wl -Name Shell).Shell)" -like '*valo-kiosk*') { Remove-ItemProperty $wl -Name Shell; Say 'режим кіоска вимкнено' }
+if ("$((Get-ItemProperty $wl -Name Shell).Shell)" -like '*valo-kiosk*' -or "$((Get-ItemProperty $wl -Name Shell).Shell)" -like '*valo.exe*') { Remove-ItemProperty $wl -Name Shell; Say 'режим кіоска вимкнено' }
 Remove-Item (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\valo-off.cmd') -Force
 if (-not (Get-Process explorer)) { Start-Process "$env:SystemRoot\explorer.exe" }
 # autostart

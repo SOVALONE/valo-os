@@ -1,8 +1,9 @@
 {
-    "version":  "1.22.2",
+    "version":  "1.23.0",
     "date":  "2026-12-08",
     "notes":  [
-                  "Режим кіоска: верхня панель знову стоїть угорі (без провідника Windows Zebar не міг її закріпити)"
+                  "valo.exe — ядро valo.os на C# (етап 1 переходу на C#): режим кіоска, автозапуск, робочий стіл для шпалер і верхня панель без провідника",
+                  "valo.exe збирається на самому ПК під час оновлення"
               ],
     "files":  [
                   {
@@ -90,6 +91,14 @@
                       "sha256":  "94881f76248931047d567ea40a59a5abbedf37b9b809ac6b125d619448056f18"
                   },
                   {
+                      "path":  "pack/valo-core.cs",
+                      "sha256":  "756bcf773517ae83cb77b61df6c453f634f2cf332aa899dd9d1998140df94a50"
+                  },
+                  {
+                      "path":  "pack/valo-core-build.ps1",
+                      "sha256":  "712edc27ccef3b15362922e2cdcd7bf85f94b6b30ba643693bec443361e02e5c"
+                  },
+                  {
                       "path":  "pack/valo-files.ps1",
                       "sha256":  "caaab7a5d05b4cee30890d96f46f602190150a7acb87adb84fe80ac5a9759a2f"
                   },
@@ -111,7 +120,7 @@
                   },
                   {
                       "path":  "pack/valo-kiosk.ps1",
-                      "sha256":  "32179f8911f502c4db9db17c2e9a2cddab47132f347faa2df7b2ddc48cbde67c"
+                      "sha256":  "7e136233bfd27be9a69ca74ae31d2b0ccdecddf0452cb213153dececc4e53bf5"
                   },
                   {
                       "path":  "pack/valo-link.cs",
@@ -175,7 +184,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "97d46b1ff83046a7fc9781772d3d3e8270adccaabe70f5ccdf0c36eb61deb739"
+                      "sha256":  "1b475a0432e90e3fe52bedfc825850d29643ca4b7db1553fef5a04b0f03ac755"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -267,7 +276,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "875f82bc1ab3f9944bc43da8ed7fa5fd6a0ee465c3c10dc4589252ab6ee105e7"
+                      "sha256":  "2ca879e4e8459ccd48a2dd967c63b22d690a87337d50f096dde6ab972ec2e9e5"
                   },
                   {
                       "path":  "pack/weather.js",
