@@ -179,12 +179,14 @@ namespace Valo {
                     break;
                 }
                 case "multi": {
+                    L.Add(Head("Огляд"));
+                    L.Add(Seg("Клавіша Win відкриває", "Win+Tab — завжди огляд: усі вікна живими мініатюрами, пошук, робочі столи", O("menu", "Меню", "overview", "Огляд"), () => Sv("prefs", "winKey", "menu"), v => SetPref("winKey", v)));
                     L.Add(Head("Гарячі кути"));
-                    var co = O("none", "Нічого", "menu", "Меню valo.os", "cc", "Центр керування", "desktop", "Робочий стіл", "taskview", "Усі вікна");
+                    var co = O("none", "Нічого", "menu", "Меню valo.os", "overview", "Огляд вікон", "cc", "Центр керування", "desktop", "Робочий стіл");
                     string[] names = { "Лівий верхній", "Правий верхній", "Лівий нижній", "Правий нижній" };
                     for (int i = 0; i < 4; i++) {
                         int idx = i;
-                        L.Add(Choice(names[i] + " кут", null, co, () => Corners()[idx], v => { var c = Corners(); c[idx] = v; SetPref("corners", c.Cast<object>().ToArray()); }));
+                        L.Add(Choice(names[i] + " кут", null, co, () => Corners()[idx] == "taskview" ? "overview" : Corners()[idx], v => { var c = Corners(); c[idx] = v; SetPref("corners", c.Cast<object>().ToArray()); }));
                     }
                     L.Add(Head("Зони вікон"));
                     L.Add(Seg("Розкладка зон", "тримайте Shift, коли тягнете вікно, і відпустіть над зоною", O("off", "Вимк.", "halves", "½", "thirds", "⅓", "grid", "2×2", "main", "Головне"), () => Sv("prefs", "zones", "halves"), v => SetPref("zones", v)));

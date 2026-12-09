@@ -358,6 +358,11 @@ namespace Valo {
             if (page == "store") LoadStore();
             RefreshAppsIfStale();
         }
+        // from the overview: typing there continues here
+        public void Search(string t) {
+            if (!Visible) Open("main"); else if (page != "main") ShowPage("main");
+            q.Text = t; q.SelectionStart = t.Length; q.Focus();
+        }
         public void Close2() {
             if (!Visible) return;
             closing = true; Hide(); closing = false; ClosedAt = Environment.TickCount; popOpen = null; tip.Hide(this); tipShown = "";
@@ -975,11 +980,17 @@ namespace Valo {
             form = new MenuForm(); var h = form.Handle;   // created hidden: ready for BeginInvoke
             HelperPipe.Message += m => {
                 object t; if (!m.TryGetValue("type", out t) || Convert.ToString(t) != "win") return;
-                try { form.BeginInvoke((Action)(() => form.Toggle("main"))); } catch { }
+                try {
+                    form.BeginInvoke((Action)(() => {
+                        // GNOME-like: the Win key may open the overview instead (Налаштування → Багатозадачність)
+                        if (BarState.Str("prefs", "winKey") == "overview" && !form.Visible) ValoOverview.Toggle(); else form.Toggle("main");
+                    }));
+                } catch { }
             };
             HelperPipe.Start();
         }
         public static bool Toggle(string page) { if (form == null) return false; form.Toggle(page); return true; }
+        public static void Search(string t) { if (form != null) form.Search(t); }
         public static string Command(string sub) {
             if (sub == "install" || sub == "remove") {
                 bool was = Enabled;

@@ -1,11 +1,11 @@
 {
-    "version":  "1.29.0",
+    "version":  "1.30.0",
     "date":  "2026-12-10",
     "notes":  [
-                  "Центр керування на C# у стилі GNOME: клік на значки справа — швидкі налаштування (звук, мікрофон, яскравість, Wi‑Fi, Bluetooth, режими, живлення)",
-                  "Клік на годинник — день: календар, події, погода на 5 днів, світовий час, нагадування й нотатки",
-                  "Мікшер гучності програм і вибір пристроїв прямо в швидких налаштуваннях",
-                  "Перезапуск панелі більше не залишає дві панелі або жодної"
+                  "Огляд як у GNOME: Win+Tab показує всі вікна живими мініатюрами, з пошуком і робочими столами",
+                  "Почніть друкувати в огляді — і пошук продовжиться в меню",
+                  "Можна зробити, щоб клавіша Win відкривала огляд: Налаштування → Багатозадачність",
+                  "Гарячий кут «Огляд вікон»"
               ],
     "files":  [
                   {
@@ -98,11 +98,11 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "b0e6f0b7c213d70ce3552615413160965b046b8e734d7756b5717d56a287ad2b"
+                      "sha256":  "818e651147784a865d5815f804cb961dd8ab9ad3e554da61e313bcad62ba2ac2"
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
-                      "sha256":  "21209c27a2a24850395dd147eee028bcf021486532a783fe62a57d95cedb0ad2"
+                      "sha256":  "15a64d88ee54c5064eb09b446c921c3c148080c31d061bb1813fe055a1ac28b6"
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
@@ -126,11 +126,15 @@
                   },
                   {
                       "path":  "pack/valo-core-menu.cs",
-                      "sha256":  "426811aed8ff5517aa8047f544fbd545cac1a324338cd5aa63cf44aaa8064268"
+                      "sha256":  "66325ab1fcac3711eeedb55d48b0ecb7351edcbf71d65ae1eff11a6aa85e35d4"
+                  },
+                  {
+                      "path":  "pack/valo-core-overview.cs",
+                      "sha256":  "b1fbe7ef8d20e4a77513913c9acfe0ccd6dce4f13c9b73381f9bf974880feb58"
                   },
                   {
                       "path":  "pack/valo-core-settings.cs",
-                      "sha256":  "25ff18bd4278824b0df130882564233c77f9dea494fcef193fa9160ddef19c4f"
+                      "sha256":  "435f7884e9a5572b5273c535a7a163db54e0881f92583dae11fcac12f227f096"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -234,7 +238,7 @@
                   },
                   {
                       "path":  "pack/valo-shell.ps1",
-                      "sha256":  "a34a7348b2c8ba2ce2bf522b34343bdfa78d79eb707fb673f1750e4ff8f09e41"
+                      "sha256":  "c643893213087ddace68ab1d5c5c0e4d9ce0cf83f7ddbba3fbc32ecd4637073e"
                   },
                   {
                       "path":  "pack/valo-snd-connect.wav",
@@ -294,7 +298,7 @@
                   },
                   {
                       "path":  "pack/valo-ui2.cs",
-                      "sha256":  "c8b5f27be5e6bece4cbbd444f47db16b6cfcea51dd9bc9f649f0d7d382d1f77c"
+                      "sha256":  "29d8ad5688c3703fabe0eaebde3b907db5b13fdff60aaa9fda69d367878b74f4"
                   },
                   {
                       "path":  "pack/valo-ui3.cs",
@@ -314,7 +318,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "cf3772623bbc8e13d1d353352baad8e99a080c56db910d94f2f94b8472cdc985"
+                      "sha256":  "7ca3b8c5f775c441a70dbd9c3b784d706d59990dd2c60a6e22ed421f18869b90"
                   },
                   {
                       "path":  "pack/weather.js",

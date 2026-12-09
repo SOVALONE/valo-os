@@ -426,7 +426,7 @@ public static class ValoWatch {
         if (a == "menu") Emit.Line("{\"type\":\"win\"}");
         else if (a == "cc") Emit.Line("{\"type\":\"cc\"}");
         else if (a == "desktop") { Key(0x5B, false); Key(0x44, false); Key(0x44, true); Key(0x5B, true); }
-        else if (a == "taskview") { Key(0x5B, false); Key(0x09, false); Key(0x09, true); Key(0x5B, true); }
+        else if (a == "taskview" || a == "overview") Emit.Line("{\"type\":\"overview\"}");   // 1.30.0: valo.exe overview (Explorer's task view is gone in kiosk mode)
     }
     static void Loop() {
         int corner = -2; long cornerSince = 0; bool fired = true; long slow = 0;   // a cursor already parked in a corner at start does not count
