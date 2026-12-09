@@ -1,9 +1,11 @@
 {
-    "version":  "1.27.0",
+    "version":  "1.28.0",
     "date":  "2026-12-10",
     "notes":  [
-                  "Консоль (ігровий режим) на C#: швидша, керування геймпадом, клавіатурою й мишею",
-                  "Консоль малює кадри лише коли щось рухається — без лагів"
+                  "Нові налаштування на C# у стилі GNOME: розділи збоку, теми карточками, перемикачі",
+                  "Win+Пробіл — наступна мова вводу (Shift — попередня)",
+                  "Правий клік у доці й меню відкриває міні-вікно: закріпити/відкріпити, вікна програми, нове вікно, закрити, розташування файлу",
+                  "Кошик у доці очищається через міні-вікно з підтвердженням"
               ],
     "files":  [
                   {
@@ -36,7 +38,7 @@
                   },
                   {
                       "path":  "pack/hub.html",
-                      "sha256":  "8f70fdf26a10ad983804758d228b283cb5ce75d7e75b26f87cf68b4da88d6014"
+                      "sha256":  "e5a2784df52557e19d274f06ab6a7817a00a888febb70d1bb062bfc17640736a"
                   },
                   {
                       "path":  "pack/i18n.js",
@@ -96,11 +98,11 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "0d8cc37c4085f10170e15a9bdaba67e7eb398eae432afc2b1abeb4fcb097f32c"
+                      "sha256":  "5d85531996a06143d2d9f4517b25235787c54f9ac3d0be4c0590f112879fe748"
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
-                      "sha256":  "2dd322471313736c6b090fa6e64e8c0d26d5e91d61dbccbe2d96b89a5e44036a"
+                      "sha256":  "827c7f271b74a09e36cc2cf3ad12f3b43313183147d1d538ff6a0257ca0f8012"
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
@@ -111,12 +113,20 @@
                       "sha256":  "6b27b0dd0ab538eb3a9d85eb5cdeba69b722ab7f63bf7ffcc16e1c64aee7d190"
                   },
                   {
+                      "path":  "pack/valo-core-ctx.cs",
+                      "sha256":  "8bae5686cdb709304a2e5b9f6a8ddcda0206dbf43cd0f7b5f506137dfa470fc9"
+                  },
+                  {
                       "path":  "pack/valo-core-dock.cs",
-                      "sha256":  "2dfe153e9bb0d7ec1f13983929851592f22a43a541882c529066ba8e25dda330"
+                      "sha256":  "5b4bd50a408f3c976344d09dd42706980a53d07623d00e6da03afbb9dc86ef79"
                   },
                   {
                       "path":  "pack/valo-core-menu.cs",
-                      "sha256":  "a646270230be3c6de307f9000b871cf514a3093ffdd63e155644d99610b823fb"
+                      "sha256":  "426811aed8ff5517aa8047f544fbd545cac1a324338cd5aa63cf44aaa8064268"
+                  },
+                  {
+                      "path":  "pack/valo-core-settings.cs",
+                      "sha256":  "25ff18bd4278824b0df130882564233c77f9dea494fcef193fa9160ddef19c4f"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -220,7 +230,7 @@
                   },
                   {
                       "path":  "pack/valo-shell.ps1",
-                      "sha256":  "68675d06edad28b7ed3057b64925234bcfe56c16123457f436eb9cf1ff59d999"
+                      "sha256":  "a34a7348b2c8ba2ce2bf522b34343bdfa78d79eb707fb673f1750e4ff8f09e41"
                   },
                   {
                       "path":  "pack/valo-snd-connect.wav",
@@ -284,7 +294,7 @@
                   },
                   {
                       "path":  "pack/valo-ui3.cs",
-                      "sha256":  "6bddf98f51f05c080b7d651bb9ef4c5970d63c0e96eebe6b2a3c47b58e897739"
+                      "sha256":  "49c48a87b5a0ac498e4b9e94a34035641df64689f751e05fb3820f69cd544f29"
                   },
                   {
                       "path":  "pack/valo-ui4.cs",
@@ -300,7 +310,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "5ea318c814a33931dc7a88e2b2a29cf014fe3da7bae44010ddc1a238511e64ec"
+                      "sha256":  "01332cc800c8e910906584cc1a485cfee61cb79bd77477bfeb4f5d7f3cb08d93"
                   },
                   {
                       "path":  "pack/weather.js",

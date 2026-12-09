@@ -395,8 +395,8 @@ namespace Valo {
             if (h == null) { }
             else if (h.Kind == "app") {
                 var g = h.G; string titles = string.Join("\n", g.Wins.Select(w => "• " + w.T));
-                t = g.Name + (titles.Length > 0 ? "\n" + titles : "") + "\n\nПКМ — " + (g.Pinned ? "відкріпити" : "закріпити") + ", коліщатко — нове вікно, Shift+ПКМ — закрити";
-            } else if (h.Kind == "trash") t = trashArmed != 0 && Environment.TickCount - trashArmed < 3000 ? "ПКМ ще раз — очистити кошик назавжди" : (trashN > 0 ? "Кошик — об’єктів: " + trashN : "Кошик порожній") + "\n\nКлік — відкрити, ПКМ двічі — очистити";
+                t = g.Name + (titles.Length > 0 ? "\n" + titles : "") + "\n\nПКМ — дії (закріпити, закрити…), коліщатко — нове вікно";
+            } else if (h.Kind == "trash") t = trashArmed != 0 && Environment.TickCount - trashArmed < 3000 ? "ПКМ ще раз — очистити кошик назавжди" : (trashN > 0 ? "Кошик — об’єктів: " + trashN : "Кошик порожній") + "\n\nКлік — відкрити, ПКМ — дії";
             else if (h.Kind == "desk") t = "Робочий стіл " + (h.Desk + 1);
             else if (h.Kind == "desknew") t = "Новий робочий стіл";
             if (t == null || (h.Kind == "app" && h.G.Wins.Count > 0)) { tip.Hide(this); tipShown = ""; return; }   // running apps show the live preview instead
@@ -422,22 +422,39 @@ namespace Valo {
             bool L = e.Button == MouseButtons.Left, R = e.Button == MouseButtons.Right, M = e.Button == MouseButtons.Middle;
             if (h.Kind == "desk" && L) HelperPipe.Send("desk " + h.Desk);
             else if (h.Kind == "desknew" && L) HelperPipe.Send("desknew");
+            else if ((h.Kind == "desk" || h.Kind == "desknew") && R) Ctx(h, new List<CtxItem> { new CtxItem { Header = true, Text = "Робочі столи" }, new CtxItem { Glyph = 0xF0415, Text = "Новий робочий стіл", Do = () => HelperPipe.Send("desknew") } });
             else if (h.Kind == "trash") {
                 if (L) Bridge.Open("shell:RecycleBinFolder");
-                else if (R && trashN > 0) {
-                    if (trashArmed != 0 && Environment.TickCount - trashArmed < 3000) { trashArmed = 0; HelperPipe.Send("emptytrash"); }
-                    else trashArmed = Environment.TickCount;
-                    lastSig = ""; Draw(); ShowTip(h);
-                }
+                else if (R) Ctx(h, new List<CtxItem> {
+                    new CtxItem { Header = true, Text = trashN > 0 ? "Кошик — об’єктів: " + trashN : "Кошик порожній" },
+                    new CtxItem { Glyph = 0xF024B, Text = "Відкрити кошик", Do = () => Bridge.Open("shell:RecycleBinFolder") },
+                    trashN > 0 ? new CtxItem { Glyph = 0xF01B4, Text = "Очистити кошик", Danger = true, Confirm = true, Sub = "назавжди, без відновлення", Do = () => HelperPipe.Send("emptytrash") } : null });
             } else if (h.Kind == "app") {
                 var g = h.G;
                 if (L) Open(g);
                 else if (M) Launch(g);
-                else if (R) {
-                    if ((ModifierKeys & Keys.Shift) != 0) { foreach (var w in g.Wins) HelperPipe.Send("close " + w.H); }
-                    else TogglePin(g);
-                }
+                else if (R) Ctx(h, AppMenu(g));
             }
+        }
+        // ---------- right click: a small window with the app's windows and actions (pin / unpin, new window, close...)
+        void Ctx(DockHit h, List<CtxItem> items) {
+            pvTimer.Stop(); HelperPipe.Send("preview hide"); tip.Hide(this); tipShown = "";
+            var pt = PointToScreen(new Point((int)h.R.Left, (int)(plate.Top - P(6))));
+            CtxMenu.ShowAt(pt, items, true, () => { hover = null; lastSig = ""; if (IsHandleCreated) BeginInvoke((Action)(() => Draw())); });
+        }
+        List<CtxItem> AppMenu(DockGroup g) {
+            var l = new List<CtxItem> { new CtxItem { Header = true, Text = g.Name } };
+            if (g.Wins.Count > 1) foreach (var w in g.Wins) { long hw = w.H; l.Add(new CtxItem { Glyph = 0xF05AF, Text = string.IsNullOrEmpty(w.T) ? g.Name : w.T, Checked = w.Fg, Do = () => HelperPipe.Send("activate " + hw) }); }
+            if (g.Wins.Count > 1) l.Add(CtxItem.Separator());
+            l.Add(new CtxItem { Glyph = 0xF0415, Text = g.Wins.Count > 0 ? "Нове вікно" : "Запустити", Do = () => Launch(g) });
+            if (g.App != null) l.Add(new CtxItem { Glyph = g.Pinned ? 0xF0404 : 0xF0403, Text = g.Pinned ? "Відкріпити від панелі" : "Закріпити на панелі", Do = () => TogglePin(g) });
+            string path = !string.IsNullOrEmpty(g.Exe) ? g.Exe : g.App != null ? g.App.T : null;
+            if (!string.IsNullOrEmpty(path) && File.Exists(path)) l.Add(new CtxItem { Glyph = 0xF024B, Text = "Розташування файлу", Do = () => { try { Process.Start("explorer.exe", "/select,\"" + path + "\""); } catch { } } });
+            if (g.Wins.Count > 0) {
+                l.Add(CtxItem.Separator());
+                l.Add(new CtxItem { Glyph = 0xF0156, Danger = true, Text = g.Wins.Count > 1 ? "Закрити всі вікна (" + g.Wins.Count + ")" : "Закрити вікно", Do = () => { foreach (var w in g.Wins) HelperPipe.Send("close " + w.H); } });
+            }
+            return l;
         }
         void Open(DockGroup g) {
             pvTimer.Stop(); HelperPipe.Send("preview hide"); pvWarm = false;

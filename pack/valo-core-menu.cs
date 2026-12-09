@@ -256,7 +256,7 @@ namespace Valo {
     // ---------------------------------------------------------------- the menu window
     class MBtn { public string Text; public bool Alt, Busy, Done; public Action<MBtn> Do; public RectangleF R; }
     class MItem {
-        public string Kind, Text, Sub; public int Glyph; public DockApp App; public bool Big, Wait, Star;
+        public string Kind, Text, Sub, FilePath; public int Glyph; public DockApp App; public bool Big, Wait, Star;
         public Action Run, Alt; public RectangleF R; public List<MBtn> Btns;
     }
     class MPop { public string Act, Text; public int Glyph; public bool Confirm; public RectangleF R; }
@@ -309,7 +309,36 @@ namespace Valo {
             if (m.Msg == 0x112 && ((long)m.WParam & 0xFFF0) == 0xF020) return;   // SC_MINIMIZE: never
             base.WndProc(ref m);
         }
-        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (Visible && !closing) Close2(); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (Visible && !closing && !CtxMenu.Open) Close2(); }
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        // ---------- right click: a small window with the actions for an app / a file
+        void Ctx(MItem it, Point at) {
+            var l = new List<CtxItem>();
+            if (it.App != null) {
+                var a = it.App; bool pinned = IsPinned(a);
+                l.Add(new CtxItem { Header = true, Text = a.N });
+                l.Add(new CtxItem { Glyph = 0xF040A, Text = "Відкрити", Do = () => Launch(a) });
+                l.Add(new CtxItem { Glyph = pinned ? 0xF0404 : 0xF0403, Text = pinned ? "Відкріпити від панелі" : "Закріпити на панелі", Do = () => TogglePin(a) });
+                string t = a.T;
+                if (!string.IsNullOrEmpty(t) && File.Exists(t)) {
+                    l.Add(new CtxItem { Glyph = 0xF024B, Text = "Розташування файлу", Do = () => Reveal(t) });
+                    if (t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) l.Add(new CtxItem { Glyph = 0xF0498, Text = "Запустити від імені адміністратора", Do = () => { try { Process.Start(new ProcessStartInfo(t) { UseShellExecute = true, Verb = "runas" }); } catch { } Close2(); } });
+                }
+                l.Add(CtxItem.Separator());
+                l.Add(new CtxItem { Glyph = 0xF01B4, Text = "Видалити програму…", Sub = "Параметри Windows → Програми", Do = () => OpenTarget("ms-settings:appsfeatures") });
+            } else if (it.FilePath != null) {
+                string p = it.FilePath;
+                l.Add(new CtxItem { Header = true, Text = Path.GetFileName(p) });
+                l.Add(new CtxItem { Glyph = 0xF040A, Text = "Відкрити", Do = () => OpenTarget(p) });
+                l.Add(new CtxItem { Glyph = 0xF024B, Text = "Показати в папці", Do = () => Reveal(p) });
+                l.Add(new CtxItem { Glyph = 0xF018F, Text = "Копіювати шлях", Do = () => Copy(p) });
+            } else { if (it.Alt != null) it.Alt(); return; }
+            CtxMenu.ShowAt(PointToScreen(at), l, false, () => {
+                if (!Visible) return;
+                if (CtxMenu.LastChosen || GetForegroundWindow() == Handle) { Activate(); if (page == "main") q.Focus(); Invalidate(); }
+                else Close2();
+            });
+        }
         protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Close2(); } base.OnFormClosing(e); }
 
         // ---------- show / hide
@@ -472,9 +501,9 @@ namespace Valo {
                 Func<string, string, ProcessStartInfo> P2 = (f, a) => new ProcessStartInfo(f, a) { CreateNoWindow = true, UseShellExecute = false };
                 switch (act) {
                     case "store": if (page == "store") ShowPage("main"); else ShowPage("store"); return;
-                    case "panel": Close2(); Bridge.Send("menuSettings", null); return;
+                    case "panel": Close2(); ValoSettings.Show("look"); return;
                     case "health": Close2(); Bridge.Send("menuHealth", null); return;
-                    case "update": Close2(); Bridge.Send("menuSettings", null); return;
+                    case "update": Close2(); ValoSettings.Show("about"); return;
                     case "console": Close2(); if (!ValoConsole.Toggle()) Bridge.Send("console", null); return;
                     case "settings": Bridge.Open("ms-settings:"); break;
                     case "lock": Process.Start(P2("rundll32.exe", "user32.dll,LockWorkStation")); break;
@@ -541,7 +570,7 @@ namespace Valo {
             if (ql.Length >= 2) {
                 List<string[]> fr;
                 if (fileCache.TryGetValue(ql, out fr)) {
-                    foreach (var f in fr) { string p = f[1]; R("Файли", ref cur, new MItem { Text = f[0], Sub = f[1], Glyph = f[2] == "1" ? 0xF024B : Smart.FileGlyph(f[0]), Run = () => OpenTarget(p), Alt = () => Reveal(p) }); }
+                    foreach (var f in fr) { string p = f[1]; R("Файли", ref cur, new MItem { FilePath = f[1], Text = f[0], Sub = f[1], Glyph = f[2] == "1" ? 0xF024B : Smart.FileGlyph(f[0]), Run = () => OpenTarget(p), Alt = () => Reveal(p) }); }
                 } else { R("Файли", ref cur, new MItem { Text = "Шукаю файли…", Glyph = 0xF0349, Wait = true }); fileTimer.Stop(); fileTimer.Start(); }
             }
             R("Інтернет", ref cur, new MItem { Text = "Шукати «" + raw + "» в інтернеті", Glyph = 0xF059F, Run = () => OpenTarget("https://www.google.com/search?q=" + Uri.EscapeDataString(raw)) });
@@ -811,7 +840,7 @@ namespace Valo {
 
         // ---------- footer: user, store, panel settings, more, power (+ their pop-ups)
         readonly Dictionary<string, RectangleF> foot = new Dictionary<string, RectangleF>();
-        static readonly object[][] FOOT = { new object[] { "store", 0xF0110, "Магазин програм" }, new object[] { "panel", 0xF03D8, "Панель і теми" }, new object[] { "more", 0xF01D8, "Більше" }, new object[] { "power", 0xF0425, "Живлення" } };
+        static readonly object[][] FOOT = { new object[] { "store", 0xF0110, "Магазин програм" }, new object[] { "panel", 0xF0493, "Налаштування" }, new object[] { "more", 0xF01D8, "Більше" }, new object[] { "power", 0xF0425, "Живлення" } };
         void DrawFooter(Graphics g) {
             float y = Height - P(50), h = P(36);
             using (var pen = new Pen(th.Border, 1)) g.DrawLine(pen, P(Pad), y - P(8), Width - P(Pad), y - P(8));
@@ -878,9 +907,8 @@ namespace Valo {
             Cursor = (f != null && f != "popbg") || (it != null && (it.Run != null || (b != null && b.Do != null))) ? Cursors.Hand : Cursors.Default;
             string t = null;
             if (f != null) { var fo = FOOT.FirstOrDefault(x => (string)x[0] == f); if (fo != null && popOpen == null) t = (string)fo[2]; }
-            else if (it != null && it.Kind == "pin") t = it.Text + "\nПКМ — відкріпити";
-            else if (it != null && it.App != null) t = "Клік — запустити, правий клік — " + (it.Star ? "відкріпити" : "закріпити");
-            else if (it != null && it.Alt != null) t = "Клік — відкрити, правий клік — показати в папці";
+            else if (it != null && it.Kind == "pin") t = it.Text + "\nПКМ — дії";
+            else if (it != null && (it.App != null || it.FilePath != null)) t = "Клік — відкрити, правий клік — дії";
             if ((t ?? "") != tipShown) { tipShown = t ?? ""; if (t == null) tip.Hide(this); else tip.Show(t, this, e.X + 12, e.Y + 18, 4000); }
             Invalidate();
         }
@@ -904,7 +932,7 @@ namespace Valo {
             var b = BtnAt(hit, e.Location);
             if (b != null) { if (e.Button == MouseButtons.Left && b.Do != null && !b.Busy) b.Do(b); return; }
             if (e.Button == MouseButtons.Left && hit.Run != null) hit.Run();
-            else if (e.Button == MouseButtons.Right && hit.Alt != null) hit.Alt();
+            else if (e.Button == MouseButtons.Right) Ctx(hit, e.Location);
         }
         protected override bool ProcessCmdKey(ref Message msg, Keys k) {
             if (k == Keys.Escape) {

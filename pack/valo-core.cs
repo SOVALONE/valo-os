@@ -23,6 +23,8 @@ namespace Valo {
                 if (cmd == "shell") { Keeper.Run(Array.IndexOf(args, "--nostartup") < 0); return 0; }
                 if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
                 if (cmd == "console") { Out(ValoConsole.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
+                if (cmd == "settings-shot") { foreach (string pg in args[1].Split(',')) using (var sf = new SettingsForm()) sf.Snap(pg, Path.Combine(args[2], "set-" + pg + ".png")); Out("{\"ok\":true}"); return 0; }
+                if (cmd == "settings") { Out(ValoSettings.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "")); return 0; }
                 if (cmd == "menu") { Out(StartMenu.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "dock") { Out(Dock.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "kiosk") { Out(Kiosk.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }

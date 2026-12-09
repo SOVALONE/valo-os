@@ -13,7 +13,7 @@
   -->
   <script type="module">
     import * as zebar from './zebar.js';
-    import { getTheme, themeVars, THEMES, saveTheme } from './themes.js';
+    import { getTheme, themeVars, THEMES, saveTheme, wallOf, CUSTOM_DEFAULT, customVars } from './themes.js';
     import { refresh as weatherRefresh, cached as weatherCached, describe as wxDescribe } from './weather.js';
 
     const widget = zebar.currentWidget();
@@ -122,6 +122,10 @@
       }
       const ev = {}; for (const k of ['lang', 'privacy', 'net', 'rec', 'mic', 'game']) ev[k] = jget('valo.ev.' + k);
       return { theme: t, vars: themeVars(t), glass: !!(THEMES[t.id] || {}).glass, prefs: prefs(), pomo: jget('valo.pomo'), clocksTip, weather, ev,
+        themes: [...Object.entries(THEMES).map(([id, x]) => ({ id, name: x.name, desc: x.desc, solid: x.vars.solid, chip: x.vars.chip, accent: x.vars.accent, accent2: x.vars.accent2, text: x.vars.text, radius: x.vars.radius })),
+          (c => ({ id: 'custom', name: 'Своя', desc: 'власні кольори', solid: c.solid, chip: c.chip, accent: c.accent, accent2: c.accent2, text: c.text, radius: c.radius }))(customVars(t.custom || CUSTOM_DEFAULT))],
+        features: jget('valo.features') || {}, taskbarHide: localStorage.getItem('valo.taskbarHide') !== '0', sounds: localStorage.getItem('valo.sounds') === '1', lang: localStorage.getItem('valo.lang') || 'uk',
+        ssid: localStorage.getItem('valo.ssid') || '', upd: jget('valo.upd'), channel: localStorage.getItem('valo.channel') || 'stable',
         pins: jget('valo.pins') || [], filesDefault: localStorage.getItem('valo.filesDefault') === '1',
         console: { hidden: jget('valo.console.hidden') || [], recent: jget('valo.console.recent') || {}, showHidden: localStorage.getItem('valo.console.showHidden') === '1', sounds: localStorage.getItem('valo.console.sounds') !== '0' } };
     }
@@ -162,8 +166,28 @@
       } else if (m.cmd === 'theme' && m.arg) {
         const want = m.arg.toLowerCase();
         const hit = Object.entries(THEMES).find(([id, t]) => (t.name || '').toLowerCase().startsWith(want) || id.startsWith(want)) || (/^сво/.test(want) ? ['custom'] : null);
-        if (hit) { saveTheme({ id: hit[0] }); ls.setItem('valo.themeFromCmd', String(now)); syncTheme(); syncBar(); }
+        if (hit) { saveTheme({ id: hit[0] }); wallSync(); syncTheme(); syncBar(); }
+      } else if (m.cmd === 'set' && m.arg) {
+        // from the C# settings (1.28.0): {theme: patch, prefs: patch, features: patch, taskbarHide, sounds, lang}
+        let o; try { o = JSON.parse(m.arg); } catch { return; }
+        if (o.theme) {
+          const t = o.theme; if (t.id === 'custom' && !getTheme().custom) t.custom = { ...CUSTOM_DEFAULT };
+          saveTheme(t); if ('id' in t || 'wallSync' in t) wallSync(); syncTheme();
+        }
+        if (o.prefs) { ls.setItem('valo.prefs', JSON.stringify({ ...prefs(), ...o.prefs })); syncPrefs(); if (JSON.stringify(prefs().weather || {}) !== lastWx) wxTick(); }
+        if (o.features) { ls.setItem('valo.features', JSON.stringify({ ...(jget('valo.features') || {}), ...o.features })); syncTheme(); }
+        if (o.taskbarHide != null) { ls.setItem('valo.taskbarHide', o.taskbarHide ? '1' : '0'); send('taskbar ' + (o.taskbarHide ? 'hide' : 'show')); }
+        if (o.sounds != null) { ls.setItem('valo.sounds', o.sounds ? '1' : '0'); zebar.shellExec('powershell', [...PS, '-File', dir + '\valo-sounds.ps1', o.sounds ? '-Enable' : '-Disable']).catch(() => {}); }
+        if (o.lang) ls.setItem('valo.lang', o.lang);
+        if (o.ls) for (const [k, v] of Object.entries(o.ls)) { if (!/^valo\./.test(k)) continue; if (v == null) ls.removeItem(k); else ls.setItem(k, String(v)); }
+        syncBar();
       }
+    }
+    // live wallpaper follows the theme (same as menu.html syncWallpaper)
+    function wallSync() {
+      const t = getTheme(); if (t.id === 'custom') return;
+      if (t.lockSync) zebar.shellExec('powershell', [...PS, '-File', dir + '\valo-wallpaper.ps1', '-Theme', wallOf(t.id), '-Lock']).catch(() => {});
+      if (t.wallSync !== false) zebar.shellExec('powershell', [...PS, '-File', dir + '\valo-wallpaper.ps1', '-Theme', wallOf(t.id)]).catch(() => {});
     }
 
     // ---------- sync with the menu / settings

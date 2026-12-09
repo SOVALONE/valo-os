@@ -43,9 +43,10 @@ public static class Watch3 {
         if (fg != IntPtr.Zero && cn != "Tauri Window" && !cn.StartsWith("WindowsForms") && cn != "Shell_TrayWnd") lastApp = fg;
         return lastApp;
     }
-    public static void NextLang() {
+    public static void NextLang() { NextLang(false); }
+    public static void NextLang(bool back) {
         IntPtr h = AppWindow(); if (h == IntPtr.Zero) return;
-        PostMessage(h, 0x0050, new IntPtr(2), new IntPtr(1));     // WM_INPUTLANGCHANGEREQUEST, forward, HKL_NEXT
+        PostMessage(h, 0x0050, new IntPtr(back ? 4 : 2), new IntPtr(back ? 0 : 1));     // WM_INPUTLANGCHANGEREQUEST, forward / backward, HKL_NEXT / HKL_PREV
         ValoUi.SetForegroundWindow(h);
     }
     static void Loop() {
