@@ -24,6 +24,8 @@ namespace Valo {
                 if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
                 if (cmd == "console") { Out(ValoConsole.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "settings-shot") { foreach (string pg in args[1].Split(',')) using (var sf = new SettingsForm()) sf.Snap(pg, Path.Combine(args[2], "set-" + pg + ".png")); Out("{\"ok\":true}"); return 0; }
+                if (cmd == "cc-shot") { foreach (string md in new[] { "quick", "day" }) using (var f = new CcForm()) f.Snap(md, Path.Combine(args[1], "cc-" + md + ".png")); Out("{\"ok\":true}"); return 0; }
+                if (cmd == "cc") { Out(ValoCc.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "settings") { Out(ValoSettings.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "")); return 0; }
                 if (cmd == "menu") { Out(StartMenu.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "dock") { Out(Dock.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }

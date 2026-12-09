@@ -559,6 +559,7 @@ namespace Valo {
             g.Restore(st);
         }
 
+        static void Cc(string mode) { if (!ValoCc.Toggle(mode)) Bridge.Send("cc", null); }
         internal static GraphicsPath Round(RectangleF r, float rad) {
             var p = new GraphicsPath(); float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height));
             if (d <= 0.5f) { p.AddRectangle(r); return p; }
@@ -611,11 +612,11 @@ namespace Valo {
             if (h.StartsWith("ti:")) { var ti = trayRects.FirstOrDefault(x => "ti:" + x.Value.Key == h).Value; if (ti != null) TrayHost.Click(ti, e.Button, Cursor.Position, false); return; }
             switch (h) {
                 case "logo": if (L) { if (!StartMenu.Toggle("main")) Bridge.Send("menu", null); } else if (R) ValoSettings.Show(null); break;
-                case "clock": case "wx": if (L) Bridge.Send("cc", null); break;
-                case "net": if (L) Bridge.Send("cc", null); else if (R) Bridge.Open("ms-availablenetworks:"); break;
-                case "bat": if (L) Bridge.Send("cc", null); else if (R) Bridge.Open("ms-settings:powersleep"); break;
-                case "vol": if (L) Bridge.Send("cc", null); else if (R) Bridge.Open("ms-settings:sound"); else if (M) { bool m; Sound.Get(out m); Sound.Mute(!m); RefreshSound(); Draw(); } break;
-                case "media": if (L) Media.Do("toggle"); else if (R) Bridge.Send("cc", null); break;
+                case "clock": case "wx": if (L) Cc("day"); break;
+                case "net": if (L) Cc("quick"); else if (R) Bridge.Open("ms-availablenetworks:"); break;
+                case "bat": if (L) Cc("quick"); else if (R) Bridge.Open("ms-settings:powersleep"); break;
+                case "vol": if (L) Cc("quick"); else if (R) Bridge.Open("ms-settings:sound"); else if (M) { bool m; Sound.Get(out m); Sound.Mute(!m); RefreshSound(); Draw(); } break;
+                case "media": if (L) Media.Do("toggle"); else if (R) Cc("quick"); break;
                 case "mediaPrev": if (L) Media.Do("prev"); break;
                 case "mediaNext": if (L) Media.Do("next"); break;
                 case "tray": if (L) { trayOpen = !trayOpen; Draw(); } break;
@@ -639,13 +640,16 @@ namespace Valo {
     static class Bar {
         public static void Run() {
             bool created; var mx = new Mutex(true, "valo-bar", out created);
-            if (!created) return;
+            if (!created) {   // a restart: the old bar may still be closing — wait for it instead of leaving no bar at all
+                try { created = mx.WaitOne(12000); } catch (AbandonedMutexException) { created = true; }
+                if (!created) return;
+            }
             W.SetProcessDPIAware();
             Application.EnableVisualStyles();
             Log.Write("bar start" + (Dock.Enabled ? " + dock" : ""));
             if (Dock.Enabled) { try { new DockForm().Show(); } catch (Exception e) { Log.Write("dock: " + e); } }   // the C# dock (1.25.0) lives in the bar process
             try { ValoConsole.Init(); } catch (Exception e) { Log.Write("console: " + e); }   // the C# console (1.27.0)
-            try { StartMenu.Init(); ValoSettings.Init(); } catch (Exception e) { Log.Write("menu: " + e); }   // the C# start menu (1.26.0)
+            try { StartMenu.Init(); ValoSettings.Init(); ValoCc.Init(); } catch (Exception e) { Log.Write("menu: " + e); }   // the C# start menu (1.26.0)
             Application.Run(new BarForm());
             GC.KeepAlive(mx);
         }
@@ -654,7 +658,7 @@ namespace Valo {
         public static void Restart() {
             IntPtr bw = W.FindWindowEx(IntPtr.Zero, IntPtr.Zero, null, "valo bar");
             if (bw != IntPtr.Zero) W.PostMessage(bw, 0x10, IntPtr.Zero, IntPtr.Zero);
-            for (int i = 0; i < 30 && Running(); i++) Thread.Sleep(100);
+            for (int i = 0; i < 100 && Running(); i++) Thread.Sleep(100);
             Process.Start(new ProcessStartInfo(Paths.Exe, "bar") { UseShellExecute = true });
         }
         // valo.exe bar install: this bar starts at sign-in instead of Zebar's bar.html (Zebar keeps the other widgets)

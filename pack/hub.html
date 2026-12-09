@@ -14,6 +14,7 @@
   <script type="module">
     import * as zebar from './zebar.js';
     import { getTheme, themeVars, THEMES, saveTheme, wallOf, CUSTOM_DEFAULT, customVars } from './themes.js';
+    import { profiles, applyProfile } from './profiles.js';
     import { refresh as weatherRefresh, cached as weatherCached, describe as wxDescribe } from './weather.js';
 
     const widget = zebar.currentWidget();
@@ -35,7 +36,7 @@
       helper.onStdout(line => {
         let m; try { m = JSON.parse(line); } catch { return; }
         if (m.type === 'win') { if (localStorage.getItem('valo.menuCs') !== '1') toggleMenu(); }   // 1.26.0: valo.exe opens its own menu
-        else if (m.type === 'cc') toggleWidget('cc', 'control');
+        else if (m.type === 'cc') { if (localStorage.getItem('valo.ccCs') !== '1') toggleWidget('cc', 'control'); }   // 1.29.0: valo.exe has its own control centre
         else if (m.type === 'emoji') toggleWidget('emoji', 'emoji');
         else if (m.type === 'console') { if (localStorage.getItem('valo.consoleCs') !== '1') toggleWidget('console', 'console'); }   // 1.27.0: valo.exe has its own console
         else if (m.type === 'game') onGame(m.on);
@@ -125,9 +126,33 @@
         themes: [...Object.entries(THEMES).map(([id, x]) => ({ id, name: x.name, desc: x.desc, solid: x.vars.solid, chip: x.vars.chip, accent: x.vars.accent, accent2: x.vars.accent2, text: x.vars.text, radius: x.vars.radius })),
           (c => ({ id: 'custom', name: 'Своя', desc: 'власні кольори', solid: c.solid, chip: c.chip, accent: c.accent, accent2: c.accent2, text: c.text, radius: c.radius }))(customVars(t.custom || CUSTOM_DEFAULT))],
         features: jget('valo.features') || {}, taskbarHide: localStorage.getItem('valo.taskbarHide') !== '0', sounds: localStorage.getItem('valo.sounds') === '1', lang: localStorage.getItem('valo.lang') || 'uk',
+        day: dayState(d), modes: (p => ({ active: p.active, list: Object.entries(p.list).map(([id, x]) => ({ id, name: x.name, glyph: x.glyph })) }))(profiles()),
+        travel: localStorage.getItem('valo.travel') === '1',
         ssid: localStorage.getItem('valo.ssid') || '', upd: jget('valo.upd'), channel: localStorage.getItem('valo.channel') || 'stable',
         pins: jget('valo.pins') || [], filesDefault: localStorage.getItem('valo.filesDefault') === '1',
         console: { hidden: jget('valo.console.hidden') || [], recent: jget('valo.console.recent') || {}, showHidden: localStorage.getItem('valo.console.showHidden') === '1', sounds: localStorage.getItem('valo.console.sounds') !== '0' } };
+    }
+    // the C# "day" panel: notes, reminders, calendar events, weather forecast, world clocks
+    function dayState(d) {
+      const cl = jget('valo.clocks') || [['Київ', 'Europe/Kyiv'], ['Бухарест', 'Europe/Bucharest'], ['Прага', 'Europe/Prague'], ['Варшава', 'Europe/Warsaw']];
+      const clocks = cl.map(([n, tz]) => {
+        let t = '--:--', diff = '';
+        try {
+          t = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(d);
+          const off = Math.round((new Date(d.toLocaleString('en-US', { timeZone: tz })) - new Date(d.toLocaleString('en-US'))) / 3600e3);
+          diff = off === 0 ? 'як тут' : (off > 0 ? '+' : '') + off + ' год';
+        } catch { }
+        return { n, t, diff };
+      });
+      const w = weatherCached(); let wx = null;
+      if (w && w.cur) {
+        const x = wxDescribe(w.cur.weather_code, !!w.cur.is_day);
+        const wd = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+        wx = { place: w.place || '', glyph: x.glyph, text: x.text, temp: Math.round(w.cur.temperature_2m), feels: Math.round(w.cur.apparent_temperature), wind: Math.round(w.cur.wind_speed_10m), hum: w.cur.relative_humidity_2m,
+          days: (w.daily?.time || []).map((t, i) => { const y = wxDescribe(w.daily.weather_code[i], true); return { d: i === 0 ? 'сьогодні' : wd[new Date(t).getDay()], glyph: y.glyph, text: y.text, max: Math.round(w.daily.temperature_2m_max[i]), min: Math.round(w.daily.temperature_2m_min[i]), pop: w.daily.precipitation_probability_max?.[i] ?? 0 }; }) };
+      }
+      const ics = ((jget('valo.ics') || {}).events || []).filter(e => e.s > Date.now() - 40 * 864e5).slice(0, 80);
+      return { notes: localStorage.getItem('valo.notes') || '', reminders: jget('valo.reminders') || [], ics, hasIcs: !!prefs().ics, wx, clocks };
     }
     function syncBar() {
       if (!helper) return;
@@ -156,6 +181,8 @@
       else if (m.cmd === 'pins' && m.arg) { ls.setItem('valo.pins', m.arg); syncBar(); }
       // from the C# menu (1.26.0)
       else if (m.cmd === 'consolecs') ls.setItem('valo.consoleCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'cccs') ls.setItem('valo.ccCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'ccclosed') ls.setItem('valo.ccClosed', String(now));
       else if (m.cmd === 'menucs') ls.setItem('valo.menuCs', m.arg === '1' ? '1' : '0');
       else if (m.cmd === 'menuHealth') toggleMenu('health:');
       else if (m.cmd === 'console') toggleWidget('console', 'console');
@@ -167,6 +194,15 @@
         const want = m.arg.toLowerCase();
         const hit = Object.entries(THEMES).find(([id, t]) => (t.name || '').toLowerCase().startsWith(want) || id.startsWith(want)) || (/^сво/.test(want) ? ['custom'] : null);
         if (hit) { saveTheme({ id: hit[0] }); wallSync(); syncTheme(); syncBar(); }
+      } else if (m.cmd === 'mode') {   // C# quick settings (1.29.0)
+        applyProfile(m.arg || null, zebar.shellExec, dir).then(() => { syncTheme(); syncPrefs(); syncBar(); });
+      } else if (m.cmd === 'travel') {
+        const on = ls.getItem('valo.travel') !== '1';
+        if (on) { const t = getTheme(); ls.setItem('valo.travelPrev', JSON.stringify({ dockOverlap: !!t.dockOverlap, dockHide: !!t.dockHide })); saveTheme({ dockOverlap: true, dockHide: true }); }
+        else { try { saveTheme(JSON.parse(ls.getItem('valo.travelPrev') || '{}')); } catch { } }
+        ls.setItem('valo.travel', on ? '1' : '0');
+        zebar.shellExec('powershell', [...PS, '-File', dir + '\valo-travel.ps1', on ? '-On' : '-Off']).catch(() => {});
+        syncTheme(); syncBar();
       } else if (m.cmd === 'set' && m.arg) {
         // from the C# settings (1.28.0): {theme: patch, prefs: patch, features: patch, taskbarHide, sounds, lang}
         let o; try { o = JSON.parse(m.arg); } catch { return; }
