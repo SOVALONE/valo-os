@@ -37,7 +37,7 @@
         if (m.type === 'win') { if (localStorage.getItem('valo.menuCs') !== '1') toggleMenu(); }   // 1.26.0: valo.exe opens its own menu
         else if (m.type === 'cc') toggleWidget('cc', 'control');
         else if (m.type === 'emoji') toggleWidget('emoji', 'emoji');
-        else if (m.type === 'console') toggleWidget('console', 'console');
+        else if (m.type === 'console') { if (localStorage.getItem('valo.consoleCs') !== '1') toggleWidget('console', 'console'); }   // 1.27.0: valo.exe has its own console
         else if (m.type === 'game') onGame(m.on);
         else if (m.type === 'barcmd') barCmd(m.m || {});
         if (['audio', 'mic', 'desktop', 'sys', 'warm', 'idle', 'game', 'desks', 'bt', 'lang', 'privacy', 'net', 'rec', 'backup', 'dlsort', 'ffmpeg', 'media'].includes(m.type)) localStorage.setItem('valo.ev.' + m.type, JSON.stringify({ ...m, ts: Date.now() }));
@@ -122,7 +122,8 @@
       }
       const ev = {}; for (const k of ['lang', 'privacy', 'net', 'rec', 'mic', 'game']) ev[k] = jget('valo.ev.' + k);
       return { theme: t, vars: themeVars(t), glass: !!(THEMES[t.id] || {}).glass, prefs: prefs(), pomo: jget('valo.pomo'), clocksTip, weather, ev,
-        pins: jget('valo.pins') || [], filesDefault: localStorage.getItem('valo.filesDefault') === '1' };
+        pins: jget('valo.pins') || [], filesDefault: localStorage.getItem('valo.filesDefault') === '1',
+        console: { hidden: jget('valo.console.hidden') || [], recent: jget('valo.console.recent') || {}, showHidden: localStorage.getItem('valo.console.showHidden') === '1', sounds: localStorage.getItem('valo.console.sounds') !== '0' } };
     }
     function syncBar() {
       if (!helper) return;
@@ -150,6 +151,7 @@
       else if (m.cmd === 'pomo') { if (m.arg) ls.setItem('valo.pomo', m.arg); else ls.removeItem('valo.pomo'); syncBar(); }
       else if (m.cmd === 'pins' && m.arg) { ls.setItem('valo.pins', m.arg); syncBar(); }
       // from the C# menu (1.26.0)
+      else if (m.cmd === 'consolecs') ls.setItem('valo.consoleCs', m.arg === '1' ? '1' : '0');
       else if (m.cmd === 'menucs') ls.setItem('valo.menuCs', m.arg === '1' ? '1' : '0');
       else if (m.cmd === 'menuHealth') toggleMenu('health:');
       else if (m.cmd === 'console') toggleWidget('console', 'console');

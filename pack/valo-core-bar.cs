@@ -644,6 +644,7 @@ namespace Valo {
             Application.EnableVisualStyles();
             Log.Write("bar start" + (Dock.Enabled ? " + dock" : ""));
             if (Dock.Enabled) { try { new DockForm().Show(); } catch (Exception e) { Log.Write("dock: " + e); } }   // the C# dock (1.25.0) lives in the bar process
+            try { ValoConsole.Init(); } catch (Exception e) { Log.Write("console: " + e); }   // the C# console (1.27.0)
             try { StartMenu.Init(); } catch (Exception e) { Log.Write("menu: " + e); }   // the C# start menu (1.26.0)
             Application.Run(new BarForm());
             GC.KeepAlive(mx);

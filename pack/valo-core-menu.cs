@@ -475,7 +475,7 @@ namespace Valo {
                     case "panel": Close2(); Bridge.Send("menuSettings", null); return;
                     case "health": Close2(); Bridge.Send("menuHealth", null); return;
                     case "update": Close2(); Bridge.Send("menuSettings", null); return;
-                    case "console": Close2(); Bridge.Send("console", null); return;
+                    case "console": Close2(); if (!ValoConsole.Toggle()) Bridge.Send("console", null); return;
                     case "settings": Bridge.Open("ms-settings:"); break;
                     case "lock": Process.Start(P2("rundll32.exe", "user32.dll,LockWorkStation")); break;
                     case "logout": Process.Start(P2("shutdown.exe", "/l")); break;

@@ -1,10 +1,9 @@
 {
-    "version":  "1.26.0",
-    "date":  "2026-12-08",
+    "version":  "1.27.0",
+    "date":  "2026-12-10",
     "notes":  [
-                  "Нове меню «Пуск» на C#: швидше, пошук, калькулятор, валюта, команди",
-                  "Магазин програм і ігор у новому меню",
-                  "Налаштування панелі поки відкриваються старим вікном"
+                  "Консоль (ігровий режим) на C#: швидша, керування геймпадом, клавіатурою й мишею",
+                  "Консоль малює кадри лише коли щось рухається — без лагів"
               ],
     "files":  [
                   {
@@ -37,7 +36,7 @@
                   },
                   {
                       "path":  "pack/hub.html",
-                      "sha256":  "1f40c291fb76b74694a4c5c78726d212f31764120c2999c34ee5bd7418eccba6"
+                      "sha256":  "8f70fdf26a10ad983804758d228b283cb5ce75d7e75b26f87cf68b4da88d6014"
                   },
                   {
                       "path":  "pack/i18n.js",
@@ -97,15 +96,19 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "3fd1a967ab76eb32d26dbce20709f04617875fd5a29b6b3992309d90bd803836"
+                      "sha256":  "0d8cc37c4085f10170e15a9bdaba67e7eb398eae432afc2b1abeb4fcb097f32c"
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
-                      "sha256":  "912bbf77f4a980256ece9e66e12b85ef7c0c05de4abc5fb6a606626687dc4cd9"
+                      "sha256":  "2dd322471313736c6b090fa6e64e8c0d26d5e91d61dbccbe2d96b89a5e44036a"
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
                       "sha256":  "9037a6801a0bc8ff753694b4aa4b928eb177c68595b4bac6dfc84c3e27498fb0"
+                  },
+                  {
+                      "path":  "pack/valo-core-console.cs",
+                      "sha256":  "6b27b0dd0ab538eb3a9d85eb5cdeba69b722ab7f63bf7ffcc16e1c64aee7d190"
                   },
                   {
                       "path":  "pack/valo-core-dock.cs",
@@ -113,7 +116,7 @@
                   },
                   {
                       "path":  "pack/valo-core-menu.cs",
-                      "sha256":  "430a0de3d7cb11cd3f8fc81a4a2a202505f4f52daed9fce24d714063c3f0539f"
+                      "sha256":  "a646270230be3c6de307f9000b871cf514a3093ffdd63e155644d99610b823fb"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -205,7 +208,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "1c4e65c6bc6a560ac371e54605afbc745b415f59264a3450cff565eddd873155"
+                      "sha256":  "f31e005fc8149e4acf8c28b52c70b170c5d1a35607105e674140cf87a9503e91"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -297,7 +300,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "b6e7d6393f5eca95578426602105238548bb20091e8049f22b360befcfa798c4"
+                      "sha256":  "5ea318c814a33931dc7a88e2b2a29cf014fe3da7bae44010ddc1a238511e64ec"
                   },
                   {
                       "path":  "pack/weather.js",
