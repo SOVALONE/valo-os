@@ -139,6 +139,7 @@ namespace Valo {
                 string sys = Path.GetPathRoot(Environment.SystemDirectory); var d = new DriveInfo(sys);
                 disk = 100f * (1 - (float)d.AvailableFreeSpace / d.TotalSize); diskName = sys.TrimEnd('\\');
             } catch { }
+            if (shown && !On("net")) return;   // the adapter list is the costly part
             try {
                 long rx = 0, tx = 0;
                 foreach (var n in NetworkInterface.GetAllNetworkInterfaces()) {
@@ -486,31 +487,62 @@ namespace Valo {
         }
         public static string Shot(string file) {
             BarState.Load();
-            using (var f = new SaverForm(Screen.PrimaryScreen)) { var b = f.Frame(1920, 1080, 6.0); b.Save(file, ImageFormat.Png); b.Dispose(); }
+            using (var f = new SaverForm(Screen.PrimaryScreen)) { var b = f.Frame(f.Width, f.Height, 6.0); b.Save(file, ImageFormat.Png); b.Dispose(); }
             return "{\"ok\":true}";
         }
     }
 
+    // the frame is drawn with plain GDI (StretchBlt / AlphaBlend, fast on any GPU driver); GDI+ scaling a full-screen picture
+    // 15 times a second took a whole CPU core (1.33.0). The text layer is drawn once a minute; the fade-in is the window's opacity.
     class SaverForm : Form {
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int w, int h);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+        [DllImport("gdi32.dll")] static extern int SetStretchBltMode(IntPtr dc, int mode);
+        [DllImport("gdi32.dll")] static extern bool SetBrushOrgEx(IntPtr dc, int x, int y, IntPtr old);
+        [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int sw, int sh, int rop);
+        [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int rop);
+        [DllImport("msimg32.dll")] static extern bool AlphaBlend(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int sw, int sh, int blend);
+
         readonly Screen scr; Bitmap pic; Theme th; readonly bool primary;
         readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer();
         readonly Stopwatch clock = Stopwatch.StartNew(); Point start; bool moved;
+        IntPtr picDC, picBmp, picOld, backDC, backBmp, backOld, ovDC, ovBmp, ovOld; string ovKey; int ovTop;
         public SaverForm(Screen sc) {
             scr = sc; primary = sc.Primary;
             Text = "valo saver"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true;
-            BackColor = Color.Black; DoubleBuffered = true; Bounds = sc.Bounds; KeyPreview = true;
+            BackColor = Color.Black; Bounds = sc.Bounds; KeyPreview = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.UserPaint, true); DoubleBuffered = false;
             th = Theme.FromState();
             string wall = Themes.WallOf(BarState.Str("theme", "id") ?? "sakura");
             string f = Path.Combine(Paths.Data, "wallpapers", "valo-" + wall, "lock.png");
             if (!File.Exists(f)) f = Path.Combine(Paths.Data, "wallpapers", "valo-sakura", "lock.png");
             try { if (File.Exists(f)) using (var src = Image.FromFile(f)) pic = Cover(src, (int)(Bounds.Width * 1.12), (int)(Bounds.Height * 1.12)); } catch { }
+            if (pic == null) {   // no picture: the theme's gradient, still drifting
+                pic = new Bitmap((int)(Bounds.Width * 1.12), (int)(Bounds.Height * 1.12), PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(pic)) using (var b = new LinearGradientBrush(new Rectangle(0, 0, pic.Width, pic.Height), Theme.Mix(th.Solid, Color.Black, 0.3f), Theme.Mix(th.Accent2, Color.Black, 0.55f), 60f)) g.FillRectangle(b, 0, 0, pic.Width, pic.Height);
+            }
             // smooth on mains power, a still picture on battery
-            anim.Interval = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? 1000 : 66;
-            anim.Tick += (a, b) => Invalidate();
-            start = Cursor.Position;
+            // the drift is a few pixels a second: 10 frames a second are plenty (the fade-in is only the window opacity)
+            int every = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? 1000 : 100; long last = 0;
+            anim.Interval = 40;
+            anim.Tick += (a, b) => {
+                double t = clock.Elapsed.TotalSeconds; if (t < 1.3) Opacity = Math.Min(1, t / 1.2); else anim.Interval = every;
+                long ms = clock.ElapsedMilliseconds; if (ms - last >= every) { last = ms; Invalidate(); }
+            };
+            start = Cursor.Position; Opacity = 0;
         }
         protected override void OnShown(EventArgs e) { base.OnShown(e); anim.Start(); }
-        protected override void OnFormClosed(FormClosedEventArgs e) { anim.Stop(); if (pic != null) pic.Dispose(); base.OnFormClosed(e); }
+        protected override void OnFormClosed(FormClosedEventArgs e) {
+            anim.Stop();
+            if (picDC != IntPtr.Zero) { SelectObject(picDC, picOld); DeleteObject(picBmp); DeleteDC(picDC); }
+            if (backDC != IntPtr.Zero) { SelectObject(backDC, backOld); DeleteObject(backBmp); DeleteDC(backDC); }
+            FreeOverlay();
+            if (pic != null) pic.Dispose(); base.OnFormClosed(e);
+        }
+        void FreeOverlay() { if (ovDC != IntPtr.Zero) { SelectObject(ovDC, ovOld); DeleteObject(ovBmp); DeleteDC(ovDC); ovDC = IntPtr.Zero; } }
         static Bitmap Cover(Image src, int w, int h) {
             var b = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(b)) {
@@ -520,23 +552,40 @@ namespace Valo {
             }
             return b;
         }
-        protected override void OnPaint(PaintEventArgs e) { Draw(e.Graphics, Width, Height, clock.Elapsed.TotalSeconds); }
-        public Bitmap Frame(int w, int h, double t) { var b = new Bitmap(w, h); using (var g = Graphics.FromImage(b)) Draw(g, w, h, t); return b; }
-        void Draw(Graphics g, int W, int H, double t) {
-            g.InterpolationMode = InterpolationMode.Bilinear; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            if (pic != null) {
-                // slow drift and zoom (Ken Burns), 70 s back and forth
-                double k = (1 - Math.Cos(t / 70.0 * Math.PI)) / 2;
-                float z = 1.0f + 0.08f * (float)k, vw = pic.Width / 1.12f / z * (W / (float)Bounds.Width), vh = pic.Height / 1.12f / z * (H / (float)Bounds.Height);
-                vw = Math.Min(vw, pic.Width); vh = Math.Min(vh, pic.Height);
-                float sx = (float)((pic.Width - vw) * (0.2 + 0.6 * k)), sy = (float)((pic.Height - vh) * (0.6 - 0.3 * k));
-                g.DrawImage(pic, new RectangleF(0, 0, W, H), new RectangleF(sx, sy, vw, vh), GraphicsUnit.Pixel);
-            } else {
-                using (var b = new LinearGradientBrush(new Rectangle(0, 0, W, H), Theme.Mix(th.Solid, Color.Black, 0.3f), Theme.Mix(th.Accent2, Color.Black, 0.55f), 60f)) g.FillRectangle(b, 0, 0, W, H);
+        // the part of the picture on screen at time t: a slow pan, 70 s back and forth (the picture is scaled once, so a frame is a plain copy)
+        Point Pan(double t) {
+            double k = (1 - Math.Cos(t / 70.0 * Math.PI)) / 2;
+            return new Point((int)Math.Round((pic.Width - Width) * (0.15 + 0.7 * k)), (int)Math.Round((pic.Height - Height) * (0.7 - 0.4 * k)));
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        protected override void OnPaint(PaintEventArgs e) {
+            int W = Width, H = Height; IntPtr hdc = e.Graphics.GetHdc();
+            try {
+                if (picDC == IntPtr.Zero) {
+                    picDC = CreateCompatibleDC(hdc); picBmp = pic.GetHbitmap(Color.Black); picOld = SelectObject(picDC, picBmp);
+                    backDC = CreateCompatibleDC(hdc); backBmp = CreateCompatibleBitmap(hdc, W, H); backOld = SelectObject(backDC, backBmp);
+                }
+                var v = Pan(clock.Elapsed.TotalSeconds);
+                BitBlt(backDC, 0, 0, W, H, picDC, v.X, v.Y, 0x00CC0020);
+                Overlay(hdc, W, H);
+                if (ovDC != IntPtr.Zero) AlphaBlend(backDC, 0, ovTop, W, H - ovTop, ovDC, 0, 0, W, H - ovTop, 255 << 16 | 1 << 24);
+                BitBlt(hdc, 0, 0, W, H, backDC, 0, 0, 0x00CC0020);
+            } finally { e.Graphics.ReleaseHdc(hdc); }
+        }
+        // shade + clock + date (primary) or a plain dim (other screens), premultiplied, redrawn when the minute changes
+        void Overlay(IntPtr hdc, int W, int H) {
+            string key = primary ? DateTime.Now.ToString("HH:mm") : "dim";
+            if (key == ovKey && ovDC != IntPtr.Zero) return;
+            ovKey = key; FreeOverlay();
+            ovTop = primary ? H / 3 : 0;
+            using (var b = new Bitmap(W, H - ovTop, PixelFormat.Format32bppPArgb)) {
+                using (var g = Graphics.FromImage(b)) { g.TranslateTransform(0, -ovTop); DrawText(g, W, H); }
+                ovDC = CreateCompatibleDC(hdc); ovBmp = b.GetHbitmap(Color.FromArgb(0)); ovOld = SelectObject(ovDC, ovBmp);
             }
-            // fade in from black
-            double fin = Math.Min(1, t / 1.2);
-            if (!primary) { using (var dim = new SolidBrush(Color.FromArgb((int)(255 - 120 * fin), 0, 0, 0))) g.FillRectangle(dim, 0, 0, W, H); return; }
+        }
+        void DrawText(Graphics g, int W, int H) {
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            if (!primary) { using (var dim = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillRectangle(dim, 0, 0, W, H); return; }
             using (var shade = new LinearGradientBrush(new Rectangle(0, H / 3 - 2, W, H - H / 3 + 4), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(150, 0, 0, 0), 90f)) { shade.WrapMode = WrapMode.TileFlipXY; g.FillRectangle(shade, 0, H / 3, W, H - H / 3); }
             var now = DateTime.Now; float x = W * 0.07f, bottom = H * 0.84f;
             using (var tf = new Font("Segoe UI Light", H * 0.15f, FontStyle.Regular, GraphicsUnit.Pixel))
@@ -548,7 +597,12 @@ namespace Valo {
                 using (var b = new SolidBrush(Color.White)) g.DrawString(tt, tf, b, x, ty, sf);
                 using (var b = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) g.DrawString(dd, df, b, x + H * 0.006f, bottom - ds.Height, sf);
             }
-            if (fin < 1) using (var dim = new SolidBrush(Color.FromArgb((int)(255 * (1 - fin)), 0, 0, 0))) g.FillRectangle(dim, 0, 0, W, H);
+        }
+        // dev picture (saver-shot): the same frame through GDI+
+        public Bitmap Frame(int w, int h, double t) {
+            var b = new Bitmap(w, h);
+            using (var g = Graphics.FromImage(b)) { var v = Pan(t); g.InterpolationMode = InterpolationMode.Bilinear; g.DrawImage(pic, new RectangleF(0, 0, w, h), new RectangleF(v.X, v.Y, Width, Height), GraphicsUnit.Pixel); DrawText(g, w, h); }
+            return b;
         }
         void End() { Saver.Hide(); if (!IsDisposed) Close(); }
         protected override void OnMouseMove(MouseEventArgs e) { var p = Cursor.Position; if (!moved && (Math.Abs(p.X - start.X) > 8 || Math.Abs(p.Y - start.Y) > 8)) { moved = true; End(); } }

@@ -360,6 +360,7 @@ namespace Valo {
             Ps("valo-wallpaper.ps1", "-Library", j => { if (Jx.N(j as Dictionary<string, object>, "added", 0) > 0) { var t = Themes.Cur(); if (!Jx.B(t, "wallSync", true) && Jx.S(t, "wallPick", "") != "") Ps("valo-wallpaper.ps1", "-Theme " + Jx.S(t, "wallPick", "")); else WallSync(); } });
             UpdateNews();
             Application.ApplicationExit += (a, b) => { Store.Flush(); };
+            Prof.Start(Thread.CurrentThread);
             Log.Write("hub on");
         }
         static void StopZebar() {
