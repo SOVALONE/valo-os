@@ -45,7 +45,7 @@ namespace Valo {
         float scroll, maxScroll; int hoverPage = -1; SRow hoverRow; int hoverPart = -1; RectangleF closeR; List<RectangleF> pageR = new List<RectangleF>();
         readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
         readonly System.Windows.Forms.Timer poll = new System.Windows.Forms.Timer { Interval = 700 };
-        string updMsg; bool updBusy, updAvail; string updLatest;
+        string updMsg; bool updBusy, updAvail; string updLatest; bool appsBusy;
 
         public SettingsForm() {
             Text = "Налаштування valo.os"; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; ShowInTaskbar = true;
@@ -270,8 +270,14 @@ namespace Valo {
                     break;
                 }
                 case "apps": {
-                    L.Add(Head("Програми"));
-                    L.Add(Note("Програми valo.os у стилі GNOME з’являться тут у наступній версії."));
+                    L.Add(Head("Програми valo"));
+                    L.Add(Sw("Програми valo (як у Fedora)", appsBusy ? "зачекайте…" : "редактор, калькулятор, перегляд зображень, системний монітор, годинники — у меню й доці",
+                        () => ValoApps.Enabled, v => {
+                            appsBusy = true; Build();
+                            System.Threading.ThreadPool.QueueUserWorkItem(_ => { ValoApps.Command(v ? "install" : "remove"); BeginInvoke((Action)(() => { appsBusy = false; Build(); })); });
+                        }));
+                    if (ValoApps.Enabled) foreach (var a in ValoApps.LIST) { string id = a[0]; L.Add(Link(a[1], a[5], () => { try { Process.Start(ValoApps.ExeOf(id), "app " + id); } catch { } })); }
+                    L.Add(Head("Інше"));
                     L.Add(Link("Магазин valo.os", "програми й ігри", () => StartMenu.Toggle("store")));
                     L.Add(Link("Встановлені програми Windows", "видалити, змінити", () => Bridge.Open("ms-settings:appsfeatures")));
                     L.Add(Link("Програми за замовчуванням", null, () => Bridge.Open("ms-settings:defaultapps")));

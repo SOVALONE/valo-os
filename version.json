@@ -1,11 +1,10 @@
 {
-    "version":  "1.30.0",
+    "version":  "1.31.0",
     "date":  "2026-12-10",
     "notes":  [
-                  "Огляд як у GNOME: Win+Tab показує всі вікна живими мініатюрами, з пошуком і робочими столами",
-                  "Почніть друкувати в огляді — і пошук продовжиться в меню",
-                  "Можна зробити, щоб клавіша Win відкривала огляд: Налаштування → Багатозадачність",
-                  "Гарячий кут «Огляд вікон»"
+                  "Програми valo у стилі Fedora: Текстовий редактор, Калькулятор, Перегляд зображень, Системний монітор, Годинники (будильники, секундомір, таймер)",
+                  "Вмикаються одним перемикачем: Налаштування → Програми; з’являються в меню й доці зі своїми значками",
+                  "Виправлено: зміна шпалер з темою, звуки valo.os і режим «В дорозі» з нових налаштувань і центру керування"
               ],
     "files":  [
                   {
@@ -38,7 +37,7 @@
                   },
                   {
                       "path":  "pack/hub.html",
-                      "sha256":  "88e20be7488b10ad764991f93e1000ea9a373cf34591561f6dde74c81932f84d"
+                      "sha256":  "0ec4c4cd02f3816dcb71b521e81859da4d416de9859ad22fe33e1d0b72b6057c"
                   },
                   {
                       "path":  "pack/i18n.js",
@@ -98,7 +97,15 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "818e651147784a865d5815f804cb961dd8ab9ad3e554da61e313bcad62ba2ac2"
+                      "sha256":  "1e8ef909ff5255a8c213ad4b339332267e96f2984b3e5890e74ba2072828854d"
+                  },
+                  {
+                      "path":  "pack/valo-core-apps.cs",
+                      "sha256":  "44d9cfb5f6f31b43fb05e22a3f6a357882d04f086abffc46874e61a277d4382e"
+                  },
+                  {
+                      "path":  "pack/valo-core-apps2.cs",
+                      "sha256":  "b15c3088957fc5448b69b234d113fd109be52ad4ab61a45cb937194b12baae73"
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
@@ -106,7 +113,7 @@
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
-                      "sha256":  "9037a6801a0bc8ff753694b4aa4b928eb177c68595b4bac6dfc84c3e27498fb0"
+                      "sha256":  "6483d41ef50ff1ad201bdc0e833b86f432ff9f4d4cf4bce4bce4afee27307da8"
                   },
                   {
                       "path":  "pack/valo-core-cc.cs",
@@ -134,7 +141,7 @@
                   },
                   {
                       "path":  "pack/valo-core-settings.cs",
-                      "sha256":  "435f7884e9a5572b5273c535a7a163db54e0881f92583dae11fcac12f227f096"
+                      "sha256":  "a8eb9959fa512ff49f25b65fa8305b7ea748e47ad3419edd646d2981850e6592"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -318,7 +325,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "7ca3b8c5f775c441a70dbd9c3b784d706d59990dd2c60a6e22ed421f18869b90"
+                      "sha256":  "f48438ddd3b7b3d7cbfab0fde2e6f0e2f26b65e4d3eb37389124f61f1ab99f4f"
                   },
                   {
                       "path":  "pack/weather.js",

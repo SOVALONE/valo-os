@@ -1,0 +1,14 @@
+{
+    "AppVersion":  "1.0.0.0",
+    "Title":  "valo.os — Поле",
+    "Thumbnail":  "thumbnail.png",
+    "Preview":  null,
+    "Desc":  "Поле точок у перспективі: звук котиться до тебе хвилями.",
+    "Author":  "valo.os",
+    "License":  "MIT",
+    "Contact":  "",
+    "Type":  1,
+    "FileName":  "index.html",
+    "Arguments":  "--audio",
+    "IsAbsolutePath":  false
+}

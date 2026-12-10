@@ -1,0 +1,14 @@
+{
+    "AppVersion":  "1.0.0.0",
+    "Title":  "valo.os — Пульс",
+    "Thumbnail":  "thumbnail.png",
+    "Preview":  null,
+    "Desc":  "Мережа точок, як у Графіті, що пульсує під музику й системні звуки.",
+    "Author":  "valo.os",
+    "License":  "MIT",
+    "Contact":  "",
+    "Type":  1,
+    "FileName":  "index.html",
+    "Arguments":  "--audio",
+    "IsAbsolutePath":  false
+}

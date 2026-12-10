@@ -26,6 +26,8 @@ try {
         try { Remove-Item $exe -Force } catch { Rename-Item $exe ('valo.old' + (Get-Date -f HHmmss) + '.exe') }   # running: Windows lets us rename it
     }
     Rename-Item $tmp 'valo.exe'
+    # 1.31.0: «Програми valo» are copies of valo.exe with their own icons: refresh them
+    if (Test-Path (Join-Path $env:LOCALAPPDATA 'valo\apps-on')) { & $exe apps refresh | Out-Null }
     if (-not $Quiet) { [Console]::Out.Write((@{ ok = $true; exe = $exe } | ConvertTo-Json -Compress)) }
 } catch {
     Add-Content -LiteralPath (Join-Path $env:TEMP 'valo-core-build.log') -Value ((Get-Date -f s) + " $_")

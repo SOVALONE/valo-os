@@ -26,6 +26,9 @@ namespace Valo {
                 if (cmd == "settings-shot") { foreach (string pg in args[1].Split(',')) using (var sf = new SettingsForm()) sf.Snap(pg, Path.Combine(args[2], "set-" + pg + ".png")); Out("{\"ok\":true}"); return 0; }
                 if (cmd == "cc-shot") { foreach (string md in new[] { "quick", "day" }) using (var f = new CcForm()) f.Snap(md, Path.Combine(args[1], "cc-" + md + ".png")); Out("{\"ok\":true}"); return 0; }
                 if (cmd == "overview-shot") { using (var f = new OverviewForm()) f.Snap(args[1]); Out("{\"ok\":true}"); return 0; }
+                if (cmd == "app") return ValoApps.Run(args);
+                if (cmd == "app-shot") { foreach (string id in args[1].Split(',')) { Form f = id == "text" ? (Form)new TextApp(null) : id == "calc" ? (Form)new CalcApp() : id == "image" ? (Form)new ImageApp(null) : id == "monitor" ? (Form)new MonitorApp() : new ClocksApp(); f.CreateControl(); var hh = f.Handle; using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height)); bmp.Save(Path.Combine(args[2], "app-" + id + ".png")); } f.Dispose(); } Out("{}"); return 0; }
+                if (cmd == "apps") { Out(ValoApps.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "overview") { Out(ValoOverview.Command()); return 0; }
                 if (cmd == "cc") { Out(ValoCc.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "settings") { Out(ValoSettings.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "")); return 0; }
