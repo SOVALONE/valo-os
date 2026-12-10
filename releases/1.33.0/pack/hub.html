@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="uk" data-widget="hub">
+<head>
+<meta charset="utf-8" />
+<style> html, body { background: transparent; margin: 0; overflow: hidden; } </style>
+</head>
+<body>
+  <!--
+    valo hub (1.25.0): an invisible Zebar widget. Since the dock moved to valo.exe it does what dock.html did besides drawing:
+    runs the helper (valo-shell.ps1), passes settings to it, relays its events to the other widgets through localStorage,
+    feeds the C# bar and dock (state -> bar-state.json) and runs their commands (menu, control centre, pins, focus timer).
+    The C# dock talks to the helper directly through the pipe "valo-dock" (windows, icons, clicks).
+  -->
+  <script type="module">
+    import * as zebar from './zebar.js';
+    import { getTheme, themeVars, THEMES, saveTheme, wallOf, CUSTOM_DEFAULT, customVars } from './themes.js';
+    import { profiles, applyProfile } from './profiles.js';
+    import { refresh as weatherRefresh, cached as weatherCached, describe as wxDescribe } from './weather.js';
+
+    const widget = zebar.currentWidget();
+    const dir = widget.htmlPath.replace(/[\\/][^\\/]+$/, '');
+    const PS = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden'];
+    let helper = null;
+    const log = msg => zebar.shellExec('powershell', [...PS, '-Command',
+      `Add-Content -LiteralPath "$env:TEMP\\valo-dock.log" -Value ('${new Date().toISOString()} hub ' + '${String(msg).replace(/['"]/g, '')}')`]).catch(() => {});
+    const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+    const prefs = () => jget('valo.prefs') || {};
+
+    // ---------- helper process
+    function send(cmd) { try { Promise.resolve(helper?.write(cmd + '\n')).catch(e => log('write failed: ' + e)); } catch (e) { log('write threw: ' + e); } }
+    async function startHelper() {
+      try {
+        helper = await zebar.shellSpawn('powershell', [...PS, '-File', dir + '\\valo-shell.ps1']);
+      } catch (e) { log('spawn failed: ' + e); setTimeout(startHelper, 5000); return; }
+      log('helper spawned pid ' + helper.processId);
+      helper.onStdout(line => {
+        let m; try { m = JSON.parse(line); } catch { return; }
+        if (m.type === 'win') { if (localStorage.getItem('valo.menuCs') !== '1') toggleMenu(); }   // 1.26.0: valo.exe opens its own menu
+        else if (m.type === 'cc') { if (localStorage.getItem('valo.ccCs') !== '1') toggleWidget('cc', 'control'); }   // 1.29.0: valo.exe has its own control centre
+        else if (m.type === 'emoji') toggleWidget('emoji', 'emoji');
+        else if (m.type === 'console') { if (localStorage.getItem('valo.consoleCs') !== '1') toggleWidget('console', 'console'); }   // 1.27.0: valo.exe has its own console
+        else if (m.type === 'game') onGame(m.on);
+        else if (m.type === 'barcmd') barCmd(m.m || {});
+        if (['audio', 'mic', 'desktop', 'sys', 'warm', 'idle', 'game', 'desks', 'bt', 'lang', 'privacy', 'net', 'rec', 'backup', 'dlsort', 'ffmpeg', 'media'].includes(m.type)) localStorage.setItem('valo.ev.' + m.type, JSON.stringify({ ...m, ts: Date.now() }));
+      });
+      helper.onStderr(l => log('stderr: ' + l));
+      helper.onExit(s => { log('helper exit ' + JSON.stringify(s)); helper = null; setTimeout(startHelper, 2000); });
+      send('taskbar ' + (localStorage.getItem('valo.taskbarHide') === '0' ? 'show' : 'hide'));
+      lastCol = ''; lastFeat = ''; lastBar = ''; lastPrefs = ''; lastWarm = -1; lastBarState = ''; syncTheme(); syncPrefs();
+    }
+
+    // generic toggle for the persistent widgets (control center, emoji picker...)
+    function toggleWidget(key, widgetName) {
+      const ls = localStorage, token = String(Date.now());
+      ls.setItem('valo.' + key + 'Toggle', token);
+      setTimeout(() => { if (ls.getItem('valo.' + key + 'Ack') !== token) zebar.startWidgetPreset(widgetName, 'default').catch(() => {}); }, 600);
+    }
+    function toggleMenu(settings) {
+      const ls = localStorage, token = (settings === true ? 'settings:' : settings || '') + Date.now();
+      ls.setItem('valo.menuToggle', token);
+      setTimeout(() => { if (ls.getItem('valo.menuAck') !== token) zebar.startWidgetPreset('menu', 'default').catch(() => {}); }, 600);
+    }
+
+    // ---------- game mode: a fullscreen app is in front -> performance + quiet (the C# bar and dock step aside by themselves)
+    let gameOn = false;
+    function onGame(on) {
+      if (on === gameOn) return;
+      gameOn = on;
+      zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-game.ps1', on ? '-On' : '-Off']).catch(() => {});
+      log('game ' + on);
+    }
+
+    // ---------- theme colours + features for the helper's own windows (Alt+Tab, clipboard, screenshots, preview)
+    let lastCol = '', lastFeat = '', lastBar = '';
+    function syncTheme() {
+      if (!helper) return;
+      const t = getTheme(), v = themeVars(t);
+      const col = ['colors', v.solid, v.text, v.accent, v.muted].join(' ');
+      if (col !== lastCol) { lastCol = col; send(col); }
+      const f = jget('valo.features') || {};
+      const fs = `features alttab=${f.alttab === false ? 0 : 1} clip=${f.clip === false ? 0 : 1} shot=${f.shot === false ? 0 : 1} emoji=${f.emoji === false ? 0 : 1}`;
+      if (fs !== lastFeat) { lastFeat = fs; send(fs); }
+      const bs = 'barstyle ' + (t.sticky ? 1 : 0);
+      if (bs !== lastBar) { lastBar = bs; send(bs); }
+    }
+
+    // ---------- preferences for the helper (hot corners, game mode, screensaver, zones, warm screen)
+    let lastPrefs = '', lastWarm = -1;
+    function syncPrefs() {
+      const p = prefs(), c = p.corners || ['menu', 'none', 'none', 'desktop'];
+      const lines = ['corners ' + c.join(' '), 'gameauto ' + (p.gameAuto === false ? 0 : 1), 'saver ' + (+p.saverMin || 0), 'zones ' + (p.zones || 'halves'), 'deskicons ' + (p.deskIcons ? 1 : 0)];
+      const on = (k, def) => (p[k] ?? def) ? 1 : 0;
+      lines.push(`feat2 lang=${on('langChip', true)} privacy=${on('privacy', true)} net=${on('netChip', false)} ocr=${on('ocr', true)} tr=${on('translate', true)} rec=${on('rec', true)} dlsort=${on('dlSort', false)} dlclean=${on('dlClean', false)} console=${on('console', true)}`);
+      lines.push('trtarget ' + (p.trTarget || 'uk'), 'recfmt ' + (p.recFormat || 'mp4'));
+      const b = p.backup || {};
+      lines.push(`backup ${b.on ? 1 : 0} ${+b.hour || 20} ${(b.folders || ['Documents', 'Desktop', 'Pictures']).join('|')} ${b.target || ''}`);
+      const sig = lines.join('|');
+      if (sig !== lastPrefs && helper) { lastPrefs = sig; lines.forEach(send); }
+      syncWarm();
+    }
+    function warmNow() {
+      const w = prefs().warm || {};
+      if (w.mode === 'on') return +w.value || 40;
+      if (w.mode !== 'schedule') return 0;
+      const toM = s => { const [h, m] = String(s || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+      const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = toM(w.from || '21:00'), b = toM(w.to || '07:00');
+      const inside = a < b ? (m >= a && m < b) : (m >= a || m < b);
+      return inside ? (+w.value || 40) : 0;
+    }
+    function syncWarm() { const v = warmNow(); if (v !== lastWarm && helper) { lastWarm = v; send('warm ' + v); } }
+    setInterval(syncWarm, 60000);
+
+    // ---------- state for the C# bar and dock (valo.exe): theme, settings, pins, weather, events
+    let lastBarState = '';
+    function barState() {
+      const t = getTheme(), d = new Date();
+      const cl = jget('valo.clocks') || [['Київ', 'Europe/Kyiv'], ['Бухарест', 'Europe/Bucharest'], ['Прага', 'Europe/Prague'], ['Варшава', 'Europe/Warsaw']];
+      const clocksTip = cl.map(([n, tz]) => { try { return n + '  ' + new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(d); } catch { return n; } }).join('\n');
+      let weather = null; const w = weatherCached();
+      if (w && w.cur) {
+        const x = wxDescribe(w.cur.weather_code, !!w.cur.is_day), temp = Math.round(w.cur.temperature_2m) + '°';
+        weather = { glyph: x.glyph, text: x.text, temp, tip: `${w.place || ''}: ${x.text}, ${temp} (відчувається ${Math.round(w.cur.apparent_temperature)}°)\nклік — прогноз` };
+      }
+      const ev = {}; for (const k of ['lang', 'privacy', 'net', 'rec', 'mic', 'game']) ev[k] = jget('valo.ev.' + k);
+      return { theme: t, vars: themeVars(t), glass: !!(THEMES[t.id] || {}).glass, prefs: prefs(), pomo: jget('valo.pomo'), clocksTip, weather, ev,
+        themes: [...Object.entries(THEMES).map(([id, x]) => ({ id, name: x.name, desc: x.desc, solid: x.vars.solid, chip: x.vars.chip, accent: x.vars.accent, accent2: x.vars.accent2, text: x.vars.text, radius: x.vars.radius })),
+          (c => ({ id: 'custom', name: 'Своя', desc: 'власні кольори', solid: c.solid, chip: c.chip, accent: c.accent, accent2: c.accent2, text: c.text, radius: c.radius }))(customVars(t.custom || CUSTOM_DEFAULT))],
+        features: jget('valo.features') || {}, taskbarHide: localStorage.getItem('valo.taskbarHide') !== '0', sounds: localStorage.getItem('valo.sounds') === '1', lang: localStorage.getItem('valo.lang') || 'uk',
+        day: dayState(d), modes: (p => ({ active: p.active, list: Object.entries(p.list).map(([id, x]) => ({ id, name: x.name, glyph: x.glyph })) }))(profiles()),
+        travel: localStorage.getItem('valo.travel') === '1',
+        ssid: localStorage.getItem('valo.ssid') || '', upd: jget('valo.upd'), channel: localStorage.getItem('valo.channel') || 'stable',
+        pins: jget('valo.pins') || [], filesDefault: localStorage.getItem('valo.filesDefault') === '1',
+        console: { hidden: jget('valo.console.hidden') || [], recent: jget('valo.console.recent') || {}, showHidden: localStorage.getItem('valo.console.showHidden') === '1', sounds: localStorage.getItem('valo.console.sounds') !== '0' } };
+    }
+    // the C# "day" panel: notes, reminders, calendar events, weather forecast, world clocks
+    function dayState(d) {
+      const cl = jget('valo.clocks') || [['Київ', 'Europe/Kyiv'], ['Бухарест', 'Europe/Bucharest'], ['Прага', 'Europe/Prague'], ['Варшава', 'Europe/Warsaw']];
+      const clocks = cl.map(([n, tz]) => {
+        let t = '--:--', diff = '';
+        try {
+          t = new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(d);
+          const off = Math.round((new Date(d.toLocaleString('en-US', { timeZone: tz })) - new Date(d.toLocaleString('en-US'))) / 3600e3);
+          diff = off === 0 ? 'як тут' : (off > 0 ? '+' : '') + off + ' год';
+        } catch { }
+        return { n, t, diff };
+      });
+      const w = weatherCached(); let wx = null;
+      if (w && w.cur) {
+        const x = wxDescribe(w.cur.weather_code, !!w.cur.is_day);
+        const wd = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+        wx = { place: w.place || '', glyph: x.glyph, text: x.text, temp: Math.round(w.cur.temperature_2m), feels: Math.round(w.cur.apparent_temperature), wind: Math.round(w.cur.wind_speed_10m), hum: w.cur.relative_humidity_2m,
+          days: (w.daily?.time || []).map((t, i) => { const y = wxDescribe(w.daily.weather_code[i], true); return { d: i === 0 ? 'сьогодні' : wd[new Date(t).getDay()], glyph: y.glyph, text: y.text, max: Math.round(w.daily.temperature_2m_max[i]), min: Math.round(w.daily.temperature_2m_min[i]), pop: w.daily.precipitation_probability_max?.[i] ?? 0 }; }) };
+      }
+      const ics = ((jget('valo.ics') || {}).events || []).filter(e => e.s > Date.now() - 40 * 864e5).slice(0, 80);
+      return { notes: localStorage.getItem('valo.notes') || '', reminders: jget('valo.reminders') || [], ics, hasIcs: !!prefs().ics, wx, clocks };
+    }
+    function syncBar() {
+      if (!helper) return;
+      let s; try { s = JSON.stringify(barState()); } catch (e) { if (!syncBar.err) log('bar state: ' + e); syncBar.err = 1; return; }
+      if (s !== lastBarState) { if (!lastBarState) log('bar state sent ' + s.length); lastBarState = s; send('state ' + s); }
+    }
+    setInterval(syncBar, 1000);
+    // 1.33.0: every valo.* setting -> %LOCALAPPDATA%\valo\store-export.json (through the helper), so valo.exe can take over from Zebar
+    let lastStore = '';
+    function exportStore() {
+      if (!helper) return;
+      const o = {};
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('valo.') && !/Toggle$|Ack$|^valo\.ev\./.test(k)) o[k] = localStorage.getItem(k); }
+      const s = JSON.stringify(o);
+      if (s !== lastStore) { lastStore = s; send('store ' + s); }
+    }
+    setInterval(exportStore, 15000); setTimeout(exportStore, 3000);
+    // weather: refreshed every 5 min, at once when its settings change
+    let lastWx = '';
+    async function wxTick() {
+      const now = JSON.stringify(prefs().weather || {}), force = lastWx && now !== lastWx; lastWx = now;
+      try { await weatherRefresh(force); } catch { }
+    }
+    wxTick(); setInterval(wxTick, 5 * 60e3);
+    // commands from the C# bar / dock
+    function barCmd(m) {
+      const ls = localStorage, now = Date.now();
+      if (m.cmd === 'menu' || m.cmd === 'menuSettings') {
+        if (m.cmd === 'menu' && now - (+ls.getItem('valo.menuClosed') || 0) < 350) return;
+        toggleMenu(m.cmd === 'menuSettings');
+      } else if (m.cmd === 'cc') {
+        if (now - (+ls.getItem('valo.ccClosed') || 0) < 350) return;
+        toggleWidget('cc', 'control');
+      } else if (m.cmd === 'helper' && m.arg) send(m.arg);
+      else if (m.cmd === 'pomo') { if (m.arg) ls.setItem('valo.pomo', m.arg); else ls.removeItem('valo.pomo'); syncBar(); }
+      else if (m.cmd === 'pins' && m.arg) { ls.setItem('valo.pins', m.arg); syncBar(); }
+      // from the C# menu (1.26.0)
+      else if (m.cmd === 'consolecs') ls.setItem('valo.consoleCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'cccs') ls.setItem('valo.ccCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'ccclosed') ls.setItem('valo.ccClosed', String(now));
+      else if (m.cmd === 'menucs') ls.setItem('valo.menuCs', m.arg === '1' ? '1' : '0');
+      else if (m.cmd === 'menuHealth') toggleMenu('health:');
+      else if (m.cmd === 'console') toggleWidget('console', 'console');
+      else if (m.cmd === 'reminder' && m.arg) {
+        let r = jget('valo.reminders'); if (!Array.isArray(r)) r = [];
+        try { r.push(JSON.parse(m.arg)); } catch { }
+        ls.setItem('valo.reminders', JSON.stringify(r.sort((a, b) => a.at - b.at)));
+      } else if (m.cmd === 'theme' && m.arg) {
+        const want = m.arg.toLowerCase();
+        const hit = Object.entries(THEMES).find(([id, t]) => (t.name || '').toLowerCase().startsWith(want) || id.startsWith(want)) || (/^сво/.test(want) ? ['custom'] : null);
+        if (hit) { saveTheme({ id: hit[0] }); wallSync(); syncTheme(); syncBar(); }
+      } else if (m.cmd === 'mode') {   // C# quick settings (1.29.0)
+        applyProfile(m.arg || null, zebar.shellExec, dir).then(() => { syncTheme(); syncPrefs(); syncBar(); });
+      } else if (m.cmd === 'travel') {
+        const on = ls.getItem('valo.travel') !== '1';
+        if (on) { const t = getTheme(); ls.setItem('valo.travelPrev', JSON.stringify({ dockOverlap: !!t.dockOverlap, dockHide: !!t.dockHide })); saveTheme({ dockOverlap: true, dockHide: true }); }
+        else { try { saveTheme(JSON.parse(ls.getItem('valo.travelPrev') || '{}')); } catch { } }
+        ls.setItem('valo.travel', on ? '1' : '0');
+        zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-travel.ps1', on ? '-On' : '-Off']).catch(() => {});
+        syncTheme(); syncBar();
+      } else if (m.cmd === 'set' && m.arg) {
+        // from the C# settings (1.28.0): {theme: patch, prefs: patch, features: patch, taskbarHide, sounds, lang}
+        let o; try { o = JSON.parse(m.arg); } catch { return; }
+        if (o.theme) {
+          const t = o.theme; if (t.id === 'custom' && !getTheme().custom) t.custom = { ...CUSTOM_DEFAULT };
+          saveTheme(t); if ('id' in t || 'wallSync' in t) wallSync(); syncTheme();
+        }
+        if (o.prefs) { ls.setItem('valo.prefs', JSON.stringify({ ...prefs(), ...o.prefs })); syncPrefs(); if (JSON.stringify(prefs().weather || {}) !== lastWx) wxTick(); }
+        if (o.features) { ls.setItem('valo.features', JSON.stringify({ ...(jget('valo.features') || {}), ...o.features })); syncTheme(); }
+        if (o.taskbarHide != null) { ls.setItem('valo.taskbarHide', o.taskbarHide ? '1' : '0'); send('taskbar ' + (o.taskbarHide ? 'hide' : 'show')); }
+        if (o.sounds != null) { ls.setItem('valo.sounds', o.sounds ? '1' : '0'); zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-sounds.ps1', o.sounds ? '-Enable' : '-Disable']).catch(() => {}); }
+        if (o.lang) ls.setItem('valo.lang', o.lang);
+        if (o.ls) for (const [k, v] of Object.entries(o.ls)) { if (!/^valo\./.test(k)) continue; if (v == null) ls.removeItem(k); else ls.setItem(k, String(v)); }
+        syncBar();
+      }
+    }
+    // live wallpaper follows the theme (same as menu.html syncWallpaper)
+    function wallSync() {
+      const t = getTheme(); if (t.id === 'custom') return;
+      if (t.lockSync) zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-wallpaper.ps1', '-Theme', wallOf(t.id), '-Lock']).catch(() => {});
+      if (t.wallSync !== false) zebar.shellExec('powershell', [...PS, '-File', dir + '\\valo-wallpaper.ps1', '-Theme', wallOf(t.id)]).catch(() => {});
+    }
+
+    // ---------- sync with the menu / settings
+    window.addEventListener('storage', e => {
+      if (e.key === 'valo.taskbarHide') send('taskbar ' + (e.newValue === '0' ? 'show' : 'hide'));
+      else if (e.key === 'valo.focusMenu') send('activatetitle Zebar - quill / menu');
+      else if (e.key === 'valo.consoleOpen' && e.newValue) toggleWidget('console', 'console');
+      else if (e.key === 'valo.focusWin' && e.newValue) send('activatetitle ' + e.newValue.split('|')[0]);
+      else if (e.key === 'valo.theme' || e.key === 'valo.features') { syncTheme(); syncBar(); }
+      else if (e.key === 'valo.prefs') { syncPrefs(); syncBar(); if (JSON.stringify(prefs().weather || {}) !== lastWx) wxTick(); }
+      else if (e.key === 'valo.pins') syncBar();
+      else if (e.key === 'valo.helperCmd' && e.newValue) { try { send(JSON.parse(e.newValue).cmd); } catch { } }
+    });
+
+    log('start');
+    startHelper();
+  </script>
+</body>
+</html>

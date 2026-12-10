@@ -17,7 +17,11 @@ if ($Register) {
 $log = "$env:TEMP\valo-autostart.log"
 function L($m) { Add-Content -LiteralPath $log -Value ((Get-Date -f s) + ' ' + $m) }
 $zebar = 'C:\Program Files\glzr.io\Zebar\zebar.exe'
-if (-not (Get-Process zebar -ErrorAction SilentlyContinue) -and (Test-Path $zebar)) {
+$vexe = Join-Path $quill 'bin\valo.exe'
+if (Test-Path (Join-Path $env:LOCALAPPDATA 'valo\hub-cs')) {
+    # 1.33.0: valo.exe is the whole panel (bar, dock, hub); no Zebar
+    if ((Test-Path $vexe) -and -not (Get-CimInstance Win32_Process -Filter "Name='valo.exe'" | Where-Object { $_.CommandLine -match '\sbar\s*$' })) { Start-Process $vexe -ArgumentList 'bar'; L 'started valo.exe bar (Windows had skipped it)' }
+} elseif (-not (Get-Process zebar -ErrorAction SilentlyContinue) -and (Test-Path $zebar)) {
     # the one-shot taskbar hider first (the dock starts the full helper once Zebar is up)
     Start-Process conhost.exe -ArgumentList '--headless', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "$quill\valo-shell.ps1", '-HideTaskbar'
     Start-Process $zebar; L 'started zebar (Windows had skipped it)'

@@ -30,6 +30,12 @@ function VerKey([string]$v) {
 }
 function Restart-Zebar {
     if ($NoRestart) { return }
+    # 1.33.0: valo.exe is the hub (no Zebar): restart the bar process on the new files instead
+    if (Test-Path (Join-Path $env:LOCALAPPDATA 'valo\hub-cs')) {
+        $vexe = Join-Path $pack 'bin\valo.exe'
+        if (Test-Path $vexe) { Start-Process $vexe -ArgumentList 'bar', 'restart' -WindowStyle Hidden }
+        return
+    }
     $zebar = 'C:\Program Files\glzr.io\Zebar\zebar.exe'
     $cmd = "Start-Sleep -Milliseconds 800; Stop-Process -Name zebar -Force; Start-Sleep -Milliseconds 1800; Start-Process '$zebar'"
     Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $cmd
@@ -92,6 +98,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
 Log "update $curVer -> $($remote.version) ($Channel)"
 $prefix = "$($remote.base)/"
+$reused = 0; $fetched = 0
 foreach ($f in $remote.files) {
     $p = [string]$f.path
     if ($p -match '\.\.' -or -not $p.StartsWith($prefix)) { Out-Json @{ ok = $false; error = "Підозрілий шлях у маніфесті: $p" }; return }
@@ -99,8 +106,17 @@ foreach ($f in $remote.files) {
     if ($rel -notmatch '^(pack|wallpapers)/[A-Za-z0-9._/-]+$') { Out-Json @{ ok = $false; error = "Підозрілий шлях у маніфесті: $p" }; return }
     $dst = Join-Path $stage ($rel -replace '/', '\')
     New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-    try { Invoke-WebRequest -Uri "$base/$p" -OutFile $dst -UseBasicParsing -TimeoutSec 60 }
-    catch { Log "download failed $p : $_"; Out-Json @{ ok = $false; error = "Не вдалося завантажити $rel" }; return }
+    $want = ([string]$f.sha256).ToUpper()
+    # 1.33.0: a file that did not change since the installed version is copied from this PC instead of downloaded
+    $local = if ($rel.StartsWith('pack/')) { Join-Path $pack ($rel.Substring(5) -replace '/', '\') } else { Join-Path $valo ($rel -replace '/', '\') }
+    if ((Test-Path -LiteralPath $local) -and (Get-FileHash -LiteralPath $local -Algorithm SHA256).Hash -eq $want) { Copy-Item -LiteralPath $local $dst -Force; $reused++; continue }
+    $ok = $false
+    for ($try = 1; $try -le 3 -and -not $ok; $try++) {
+        try { Invoke-WebRequest -Uri "$base/$p" -OutFile $dst -UseBasicParsing -TimeoutSec 60; $ok = $true }
+        catch { Log "download try $try failed $p : $_"; Start-Sleep -Seconds (2 * $try) }
+    }
+    if (-not $ok) { Out-Json @{ ok = $false; error = "Не вдалося завантажити $rel" }; return }
+    $fetched++
     if ((Get-FileHash $dst -Algorithm SHA256).Hash -ne ([string]$f.sha256).ToUpper()) { Log "hash mismatch $p"; Out-Json @{ ok = $false; error = "Файл $rel пошкоджений (не збігається SHA-256)" }; return }
 }
 
@@ -117,7 +133,7 @@ if (Test-Path "$stage\wallpapers") {
 $info = [ordered]@{ version = $remote.version; date = $remote.date; notes = @($remote.notes); installedAt = (Get-Date -f s); channel = $Channel }
 [IO.File]::WriteAllText($installedFile, ($info | ConvertTo-Json -Depth 3), [Text.UTF8Encoding]::new($false))
 Remove-Item $stage -Recurse -Force
-Log "installed $($remote.version), backup $bk"
+Log "installed $($remote.version) (downloaded $fetched, reused $reused), backup $bk"
 $post = Join-Path $pack 'valo-postupdate.ps1'
 if (Test-Path $post) { try { & $post } catch { Log "postupdate failed: $_" } }
 Out-Json @{ ok = $true; version = $remote.version; backup = $bk }

@@ -411,6 +411,7 @@ public static class ValoShell {
     public static void HandleLine(string line) {
                 string c = line.Trim().TrimStart('\uFEFF');
                 if (c.StartsWith("state ")) { BarBridge.Write(c.Substring(6)); return; }   // for the C# bar (valo.exe)
+                if (c.StartsWith("store ")) { BarBridge.Write(c.Substring(6), "store-export.json"); return; }   // 1.33.0: Zebar's settings for valo.exe's hub
                 if (!c.StartsWith("preview")) try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "valo-shell.log"), DateTime.Now.ToString("HH:mm:ss") + " cmd " + c + "\r\n"); } catch { }
                 // latency-sensitive commands run right here, the rest goes to the script loop
                 try {
@@ -761,7 +762,8 @@ while ($true) {
     }
 
     # dock is gone (Zebar closed): give a restarted Zebar a moment, otherwise bring the Windows taskbar back
-    if ($gone -or ($tick % 10 -eq 0 -and -not (Get-Process zebar -EA SilentlyContinue))) {
+    # 1.33.0: started by valo.exe (VALO_HUB=exe) there is no Zebar: only a closed stdin (the bar process ended) means the parent is gone
+    if ($gone -or ($tick % 10 -eq 0 -and $env:VALO_HUB -ne 'exe' -and -not (Get-Process zebar -EA SilentlyContinue))) {
         # exit right away (a lingering child breaks the next Zebar start); a detached watcher restores the taskbar later
         $self = $MyInvocation.MyCommand.Path
         if (-not $self) { $self = $PSCommandPath }

@@ -141,10 +141,11 @@ public static class MediaPad {
 // the bar appends commands to bar-inbox.txt -> {"type":"barcmd","m":{cmd,arg}} for the dock (menu, control centre, helper, focus timer)
 public static class BarBridge {
     static string Dir { get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "valo"); } }
-    public static void Write(string json) {
+    public static void Write(string json) { Write(json, "bar-state.json"); }
+    public static void Write(string json, string name) {
         try {
             System.IO.Directory.CreateDirectory(Dir);
-            string f = System.IO.Path.Combine(Dir, "bar-state.json"), tmp = f + ".tmp";
+            string f = System.IO.Path.Combine(Dir, name), tmp = f + ".tmp";
             System.IO.File.WriteAllText(tmp, json, new System.Text.UTF8Encoding(false));
             if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
             System.IO.File.Move(tmp, f);

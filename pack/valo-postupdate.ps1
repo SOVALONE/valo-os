@@ -59,4 +59,11 @@ if (Test-Path $vexe) {
         Start-Sleep -Milliseconds 500
         Start-Process $vexe -ArgumentList 'shell --nostartup'
     }
+    # 1.33.0: the running bar (dock, menu, settings, control centre) still runs the old valo.exe: restart it on the new one
+    # (in the hub mode the updater restarts the bar itself)
+    $hubFlag = Join-Path $env:LOCALAPPDATA 'valo\hub-cs'
+    if (-not (Test-Path $hubFlag) -and @(Get-CimInstance Win32_Process -Filter "Name='valo.exe'" | Where-Object { $_.CommandLine -match '\sbar\s*$' }).Count) { & $vexe bar restart | Out-Null }
+    # 1.33.0: valo.exe takes Zebar's place (hub, desktop widgets, screensaver, settings) once Zebar has handed over the settings
+    # (store-export.json, written by hub.html 1.33.0+); without them it refuses and the next update tries again
+    if (-not (Test-Path $hubFlag) -and (Test-Path (Join-Path $env:LOCALAPPDATA 'valo\store-export.json'))) { & $vexe hub install | Out-Null }
 }

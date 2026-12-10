@@ -1,4 +1,4 @@
-﻿// valo.os core — valo.exe (C#; built on the PC by valo-core-build.ps1 with the .NET Framework compiler from valo-core*.cs).
+// valo.os core — valo.exe (C#; built on the PC by valo-core-build.ps1 with the .NET Framework compiler from valo-core*.cs).
 // Stage 1 of moving valo.os to C#: kiosk mode (valo is the Windows shell instead of Explorer).
 //   valo.exe shell [--nostartup]       what Windows runs at sign-in in kiosk mode (start-up apps + keeper)
 //   valo.exe kiosk status|on|off|enter|desktop    -> one line of JSON on stdout
@@ -23,13 +23,17 @@ namespace Valo {
                 if (cmd == "shell") { Keeper.Run(Array.IndexOf(args, "--nostartup") < 0); return 0; }
                 if (cmd == "bar") { if (args.Length > 1) Out(Bar.Command(args[1].ToLowerInvariant())); else Bar.Run(); return 0; }
                 if (cmd == "console") { Out(ValoConsole.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
-                if (cmd == "settings-shot") { foreach (string pg in args[1].Split(',')) using (var sf = new SettingsForm()) sf.Snap(pg, Path.Combine(args[2], "set-" + pg + ".png")); Out("{\"ok\":true}"); return 0; }
+                if (cmd == "settings-shot") { if (Hub.Enabled) { Store.Load(); Hub.Active = true; } foreach (string pg in args[1].Split(',')) using (var sf = new SettingsForm()) sf.Snap(pg, Path.Combine(args[2], "set-" + pg + ".png")); Out("{\"ok\":true}"); return 0; }
                 if (cmd == "cc-shot") { foreach (string md in new[] { "quick", "day" }) using (var f = new CcForm()) f.Snap(md, Path.Combine(args[1], "cc-" + md + ".png")); Out("{\"ok\":true}"); return 0; }
                 if (cmd == "overview-shot") { using (var f = new OverviewForm()) f.Snap(args[1]); Out("{\"ok\":true}"); return 0; }
                 if (cmd == "app") return ValoApps.Run(args);
                 if (cmd == "app-shot") { foreach (string id in args[1].Split(',')) { Form f = id == "text" ? (Form)new TextApp(null) : id == "calc" ? (Form)new CalcApp() : id == "image" ? (Form)new ImageApp(null) : id == "monitor" ? (Form)new MonitorApp() : new ClocksApp(); f.CreateControl(); var hh = f.Handle; using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height)) { f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height)); bmp.Save(Path.Combine(args[2], "app-" + id + ".png")); } f.Dispose(); } Out("{}"); return 0; }
                 if (cmd == "apps") { Out(ValoApps.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "overview") { Out(ValoOverview.Command()); return 0; }
+                if (cmd == "hub") { Out(Hub.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
+                if (cmd == "desk-shot") { Out(DeskWidgets.Shot(args[1], args.Length > 2 && args[2] == "all")); return 0; }
+                if (cmd == "saver") { Out(Saver.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "show")); return 0; }
+                if (cmd == "saver-shot") { Out(Saver.Shot(args[1])); return 0; }
                 if (cmd == "cc") { Out(ValoCc.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
                 if (cmd == "settings") { Out(ValoSettings.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "")); return 0; }
                 if (cmd == "menu") { Out(StartMenu.Command(args.Length > 1 ? args[1].ToLowerInvariant() : "status")); return 0; }
@@ -117,6 +121,8 @@ namespace Valo {
         static void SetShell(string v) { using (var k = Registry.CurrentUser.CreateSubKey(WL)) { if (v == null) k.DeleteValue("Shell", false); else k.SetValue("Shell", v, RegistryValueKind.String); } }
         public static bool IsOn() { string c = Current(); return c.IndexOf("valo.exe", StringComparison.OrdinalIgnoreCase) >= 0 || c.IndexOf("valo-kiosk", StringComparison.OrdinalIgnoreCase) >= 0; }
         public static bool Active() { return W.ExplorerTray() == IntPtr.Zero; }
+        // settings switch (1.33.0): from the next sign-in Windows starts Explorer again; this session stays as it is
+        public static void Unset() { SetShell(null); Log.Write("kiosk off (from the next sign-in)"); }
 
         public static string Command(string sub) {
             switch (sub) {
@@ -195,10 +201,11 @@ namespace Valo {
             if (W.ExplorerTray() != IntPtr.Zero) return;   // the user asked for the Explorer desktop: leave it
             try { if (File.Exists(Paths.DeskMark) && File.GetLastWriteTime(Paths.DeskMark) > DateTime.Now.AddSeconds(-30)) return; } catch { }   // Explorer is on its way
             if (!DesktopHost.Alive) { DesktopHost.Start(); Log.Write("valo desktop again"); RestartLively(); }
-            if (!W.Running("zebar")) {
+            string panel = Hub.Enabled ? "bar" : "zebar";   // 1.33.0: with the C# hub there is no Zebar, the bar process is the shell
+            if (Hub.Enabled ? !Bar.Running() : !W.Running("zebar")) {
                 fails.RemoveAll(d => d < DateTime.Now.AddMinutes(-3)); fails.Add(DateTime.Now);
-                if (fails.Count >= 4) { Log.Write("zebar keeps failing -> explorer"); fails.Clear(); Kiosk.StartDesktop(); return; }
-                Log.Write("zebar down -> restart"); ValoUp();
+                if (fails.Count >= 4) { Log.Write(panel + " keeps failing -> explorer"); fails.Clear(); Kiosk.StartDesktop(); return; }
+                Log.Write(panel + " down -> restart"); ValoUp();
             }
             string b = Desk.FixBar(BarPx()); if (b.Length > 0) Log.Write("bar " + b);
             string wa = Desk.FixWorkArea(); if (wa.Length > 0) Log.Write("work area " + wa);
@@ -206,7 +213,7 @@ namespace Valo {
 
         public static void ValoUp() {
             // what the Run entries start at a normal sign-in: the panel (Zebar starts the rest) + the wallpaper
-            if (!W.Running("zebar") && File.Exists(Paths.Zebar)) Start(Paths.Zebar, null);
+            if (!Hub.Enabled && !W.Running("zebar") && File.Exists(Paths.Zebar)) Start(Paths.Zebar, null);
             if (!Bar.Running()) Start(Paths.Exe, "bar");   // the C# top bar (1.24.0)
             if (!W.Running("Lively") && File.Exists(Paths.Lively)) Start(Paths.Lively, null);
         }

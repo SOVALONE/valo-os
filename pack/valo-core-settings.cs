@@ -29,7 +29,7 @@ namespace Valo {
         public bool Wide;   // seg under the title (too many / long options)
     }
 
-    class SettingsForm : Form {
+    partial class SettingsForm : Form {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
@@ -39,7 +39,7 @@ namespace Valo {
         static readonly string[][] PAGES = {
             new[] { "look", "Вигляд", "\U000F03D8" }, new[] { "dock", "Панель і док", "\U000F10A9" }, new[] { "multi", "Багатозадачність", "\U000F056E" },
             new[] { "tools", "Інструменти", "\U000F05B7" }, new[] { "screen", "Екран", "\U000F0379" }, new[] { "sound", "Звук", "\U000F057E" },
-            new[] { "wx", "Погода й календар", "\U000F0595" }, new[] { "apps", "Програми", "\U000F003B" }, new[] { "system", "Система", "\U000F0493" }, new[] { "health", "Здоров'я ПК", "\U000F02D1" },
+            new[] { "wx", "Погода й календар", "\U000F0595" }, new[] { "apps", "Програми", "\U000F003B" }, new[] { "system", "Система", "\U000F0493" }, new[] { "health", "Здоров'я ПК", "\U000F02D1" }, new[] { "adv", "Розширені", "\U000F08BB" },
             new[] { "about", "Про valo.os", "\U000F02FC" } };
         string page = "look"; List<SRow> rows = new List<SRow>();
         Theme th; float s = 1f; FontFamily ff; int seen = -1;
@@ -208,7 +208,7 @@ namespace Valo {
                 case "tools": {
                     L.Add(Head("Швидкі інструменти"));
                     foreach (var f in new[] { new[] { "alttab", "Свій перемикач вікон Alt+Tab", "з мініатюрами вікон" }, new[] { "clip", "Історія буфера обміну — Win+V", "текст і картинки, закріплення" },
-                                              new[] { "shot", "Знімки екрана — PrtSc", "виділіть область, малюйте, копіюйте" }, new[] { "emoji", "Емодзі — Win+.", "пошук українською" } }) {
+                                              new[] { "shot", "Знімки екрана — PrtSc", "виділіть область, малюйте, копіюйте" }, new[] { "emoji", "Емодзі — Win+.", Hub.Active ? "кольорова панель емодзі Windows" : "пошук українською" } }) {
                         string k = f[0];
                         L.Add(Sw(f[1], f[2], () => Bv("features", k, true), v => Send("features", new Dictionary<string, object> { { k, v } })));
                     }
@@ -232,7 +232,7 @@ namespace Valo {
                         if (k == "rec" && Bv("prefs", k, def))
                             L.Add(Choice("Формат запису", null, O("mp4", "MP4 (відео)", "gif", "GIF (анімація)"), () => Sv("prefs", "recFormat", "mp4"), v => SetPref("recFormat", v)));
                     }
-                    L.Add(Link("Files, режим кіоска, резервні копії файлів", "у розширених налаштуваннях", () => Advanced()));
+                    L.Add(Link("Files, режим кіоска, резервні копії файлів", "сторінка «Розширені»", () => Advanced()));
                     break;
                 }
                 case "screen": {
@@ -302,6 +302,7 @@ namespace Valo {
                     break;
                 }
                 case "health": HealthRows(L); break;
+                case "adv": AdvRows(L); break;
                 case "about": {
                     L.Add(new SRow { Kind = "hero" });
                     L.Add(Head("Оновлення"));
@@ -402,7 +403,7 @@ namespace Valo {
             L.Add(Button("Дані", null, "Оновити", () => { health = null; LoadHealth(); Build(); }));
         }
         static string Fit2(string t) { t = t ?? ""; return t.Length > 90 ? t.Substring(0, 87) + "…" : t; }
-        void Advanced() { Bridge.Send("menuSettings", null); }
+        void Advanced() { if (Hub.Active) { page = "adv"; scroll = 0; filesAsked = false; Build(); } else Bridge.Send("menuSettings", null); }
         string Version() {
             try { var j = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(Paths.Pack, "version.json"), Encoding.UTF8)); return Convert.ToString(j["version"]); } catch { return "?"; }
         }

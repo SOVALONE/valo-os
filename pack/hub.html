@@ -160,6 +160,16 @@
       if (s !== lastBarState) { if (!lastBarState) log('bar state sent ' + s.length); lastBarState = s; send('state ' + s); }
     }
     setInterval(syncBar, 1000);
+    // 1.33.0: every valo.* setting -> %LOCALAPPDATA%\valo\store-export.json (through the helper), so valo.exe can take over from Zebar
+    let lastStore = '';
+    function exportStore() {
+      if (!helper) return;
+      const o = {};
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('valo.') && !/Toggle$|Ack$|^valo\.ev\./.test(k)) o[k] = localStorage.getItem(k); }
+      const s = JSON.stringify(o);
+      if (s !== lastStore) { lastStore = s; send('store ' + s); }
+    }
+    setInterval(exportStore, 15000); setTimeout(exportStore, 3000);
     // weather: refreshed every 5 min, at once when its settings change
     let lastWx = '';
     async function wxTick() {

@@ -49,6 +49,7 @@ namespace Valo {
     static class Bridge {
         static readonly string inbox = Path.Combine(Paths.Data, "bar-inbox.txt");
         public static void Send(string cmd, string arg) {
+            if (Hub.Active) { Hub.Post(cmd, arg); return; }   // 1.33.0: the hub lives in this process
             string line = new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "cmd", cmd }, { "arg", arg } });
             for (int i = 0; i < 5; i++) { try { File.AppendAllText(inbox, line + "\n", new UTF8Encoding(false)); return; } catch { Thread.Sleep(30); } }
         }
@@ -183,7 +184,10 @@ namespace Valo {
 
     // now playing (Windows media sessions), polled on its own thread
     static class Media {
-        public static volatile bool Has, Playing; public static string Title = "", Artist = "";
+        public static volatile bool Has, Playing; public static string Title = "", Artist = "", Album = "";
+        // timeline (1.33.0, desktop widget): position at the player's last report + track length, seconds
+        public static double Pos, Len; public static DateTime PosAt = DateTime.UtcNow;
+        public static double Now() { double p = Pos + (Playing ? (DateTime.UtcNow - PosAt).TotalSeconds : 0); return Len > 0 ? Math.Min(p, Len) : p; }
         static Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager mgr;
         static T Wait<T>(Windows.Foundation.IAsyncOperation<T> op) { int i = 0; while (op.Status == Windows.Foundation.AsyncStatus.Started && i++ < 300) Thread.Sleep(10); return op.GetResults(); }
         public static void Start() {
@@ -195,8 +199,13 @@ namespace Valo {
                         if (s == null) { Has = false; }
                         else {
                             var p = Wait(s.TryGetMediaPropertiesAsync());
-                            Title = p.Title ?? ""; Artist = p.Artist ?? "";
+                            Title = p.Title ?? ""; Artist = p.Artist ?? ""; Album = p.AlbumTitle ?? "";
                             Playing = s.GetPlaybackInfo().PlaybackStatus == Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                            try {
+                                var tl = s.GetTimelineProperties();
+                                Len = (tl.EndTime - tl.StartTime).TotalSeconds; Pos = (tl.Position - tl.StartTime).TotalSeconds; PosAt = tl.LastUpdatedTime.UtcDateTime;
+                                if (PosAt > DateTime.UtcNow || PosAt.Year < 2000) PosAt = DateTime.UtcNow;
+                            } catch { Len = 0; }
                             Has = Title.Length > 0 || Artist.Length > 0;
                         }
                     } catch { Has = false; mgr = null; }
@@ -650,6 +659,7 @@ namespace Valo {
             if (Dock.Enabled) { try { new DockForm().Show(); } catch (Exception e) { Log.Write("dock: " + e); } }   // the C# dock (1.25.0) lives in the bar process
             try { ValoConsole.Init(); } catch (Exception e) { Log.Write("console: " + e); }   // the C# console (1.27.0)
             try { StartMenu.Init(); ValoSettings.Init(); ValoCc.Init(); ValoOverview.Init(); } catch (Exception e) { Log.Write("menu: " + e); }   // the C# start menu (1.26.0)
+            try { Hub.Init(); DeskWidgets.Init(); Saver.Init(); } catch (Exception e) { Log.Write("hub: " + e); }   // 1.33.0: valo.exe instead of Zebar's hidden widgets
             Application.Run(new BarForm());
             GC.KeepAlive(mx);
         }

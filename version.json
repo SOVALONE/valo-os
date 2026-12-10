@@ -1,9 +1,12 @@
 {
-    "version":  "1.32.0",
+    "version":  "1.33.0",
     "date":  "2026-12-10",
     "notes":  [
-                  "Здоров\u0027я ПК тепер у Налаштуваннях: диски, що займає місце, очищення тимчасових файлів, батарея, автозапуск, оновлення Windows",
-                  "Відкривається з меню, центру керування та Налаштувань → Система"
+                  "valo.exe замість Zebar: усе приховане (тема, погода, календар, нагадування, режими, оновлення) працює в C#",
+                  "Віджети робочого столу на C#: годинник, музика з обкладинкою, погода, система, календар, прогрес, світовий час, нотатка, прислів\u0027я",
+                  "Заставка на C#: картинка теми плавно рухається, великий годинник",
+                  "Нова сторінка «Розширені» в налаштуваннях: своя тема, тема за часом, режими, шпалери, Files, кіоск, резервні копії, синхронізація, відкат",
+                  "Оновлення швидші: незмінні файли не завантажуються, повтор при поганій мережі; панель перезапускається після оновлення"
               ],
     "files":  [
                   {
@@ -36,7 +39,7 @@
                   },
                   {
                       "path":  "pack/hub.html",
-                      "sha256":  "0ec4c4cd02f3816dcb71b521e81859da4d416de9859ad22fe33e1d0b72b6057c"
+                      "sha256":  "833de0453058ad6d014e2d7baa46b4dffe9252b2507dce38b1c7f92e528a3831"
                   },
                   {
                       "path":  "pack/i18n.js",
@@ -72,7 +75,7 @@
                   },
                   {
                       "path":  "pack/valo-autostart.ps1",
-                      "sha256":  "6d2f26951887c33a791dd182991573e193f73c69ed81e92d91f4b3130f481bfe"
+                      "sha256":  "578c4dc389ab369db050fe060dd2951ec1faef6819123e7919a9fe07287c1e30"
                   },
                   {
                       "path":  "pack/valo-backup.ps1",
@@ -96,7 +99,7 @@
                   },
                   {
                       "path":  "pack/valo-core.cs",
-                      "sha256":  "1e8ef909ff5255a8c213ad4b339332267e96f2984b3e5890e74ba2072828854d"
+                      "sha256":  "16d738802d61003b5abcc3b7da3842fb18f0a4c93df7d0028bb2453dc34751b7"
                   },
                   {
                       "path":  "pack/valo-core-apps.cs",
@@ -108,7 +111,7 @@
                   },
                   {
                       "path":  "pack/valo-core-bar.cs",
-                      "sha256":  "15a64d88ee54c5064eb09b446c921c3c148080c31d061bb1813fe055a1ac28b6"
+                      "sha256":  "bd4cd1acdcd874bfa3b61a3361756c0879da85b3a9c3db91e5072bfb1d3565c4"
                   },
                   {
                       "path":  "pack/valo-core-build.ps1",
@@ -127,8 +130,16 @@
                       "sha256":  "8bae5686cdb709304a2e5b9f6a8ddcda0206dbf43cd0f7b5f506137dfa470fc9"
                   },
                   {
+                      "path":  "pack/valo-core-desk.cs",
+                      "sha256":  "09d5bed8cd4cb323846a2e116c6e80f03ad752118a645c232cdc3d419d756407"
+                  },
+                  {
                       "path":  "pack/valo-core-dock.cs",
                       "sha256":  "5b4bd50a408f3c976344d09dd42706980a53d07623d00e6da03afbb9dc86ef79"
+                  },
+                  {
+                      "path":  "pack/valo-core-hub.cs",
+                      "sha256":  "bd9f7e90c563b720f474c246e6339424cded5dc28c4ad15331199ed9a8e1ae77"
                   },
                   {
                       "path":  "pack/valo-core-menu.cs",
@@ -140,7 +151,11 @@
                   },
                   {
                       "path":  "pack/valo-core-settings.cs",
-                      "sha256":  "f23aae4f119256d6f2c24815a9b7a285c254ea4461011f10fbe33034d9c09315"
+                      "sha256":  "b95e2920e694e12e46151e1f28513ce1d08f8e32090d3b300549d6cf4bf2ce58"
+                  },
+                  {
+                      "path":  "pack/valo-core-settings2.cs",
+                      "sha256":  "86fee2f5210f16d16e422c5422be636c4e416f20de7c5c9d1c3c402e5e02180a"
                   },
                   {
                       "path":  "pack/valo-core-tray.cs",
@@ -232,7 +247,7 @@
                   },
                   {
                       "path":  "pack/valo-postupdate.ps1",
-                      "sha256":  "7589b3bf62ac898f66ba6dd18f4de8ed9013cdcb97227e11731b8867df515f5f"
+                      "sha256":  "f706479e15ad467961303973960bf850a2ca25988d33d8aa5b1430ae542371d4"
                   },
                   {
                       "path":  "pack/valo-power.ps1",
@@ -244,7 +259,7 @@
                   },
                   {
                       "path":  "pack/valo-shell.ps1",
-                      "sha256":  "c643893213087ddace68ab1d5c5c0e4d9ce0cf83f7ddbba3fbc32ecd4637073e"
+                      "sha256":  "e1fc76734fef2ef7cb5c4357046bcba5d9904ce37725a5a00315cc4d14d4b48c"
                   },
                   {
                       "path":  "pack/valo-snd-connect.wav",
@@ -312,11 +327,11 @@
                   },
                   {
                       "path":  "pack/valo-ui4.cs",
-                      "sha256":  "0e2705bd216751f8261729653bf37f7e313a226cba79205ecce1564400451ee7"
+                      "sha256":  "31d9087a9fcd0fd9a259b62eba14155e35f024eda8f0dfc1bcbfed6e3aa0effa"
                   },
                   {
                       "path":  "pack/valo-update.ps1",
-                      "sha256":  "05697983e9c645bf46b6385f4bad8575fd48ee1e37ec874402e8574cf2e101e9"
+                      "sha256":  "0c1740bdedcb93cedb451ce9e8cad8949bf309dd53d23edc990778e77b2e25a8"
                   },
                   {
                       "path":  "pack/valo-wallpaper.ps1",
@@ -324,7 +339,7 @@
                   },
                   {
                       "path":  "pack/version.json",
-                      "sha256":  "d2d555bb1e111617fc718f04c326e376c18a9350ea465b0dd3fa77b550a707c8"
+                      "sha256":  "d7e03bd61acfc91aa2c1332417f3b47f9bd52b85a9809e2f8bee042ff5fd75b7"
                   },
                   {
                       "path":  "pack/weather.js",
