@@ -507,7 +507,7 @@ namespace Valo {
                 switch (act) {
                     case "store": if (page == "store") ShowPage("main"); else ShowPage("store"); return;
                     case "panel": Close2(); ValoSettings.Show("look"); return;
-                    case "health": Close2(); Bridge.Send("menuHealth", null); return;
+                    case "health": Close2(); ValoSettings.Show("health"); return;
                     case "update": Close2(); ValoSettings.Show("about"); return;
                     case "console": Close2(); if (!ValoConsole.Toggle()) Bridge.Send("console", null); return;
                     case "settings": Bridge.Open("ms-settings:"); break;

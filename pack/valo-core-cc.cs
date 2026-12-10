@@ -419,7 +419,7 @@ namespace Valo {
                     BarForm.DrawText(g, Fit(g, t, F(12), w - P(120)), F(12), th.Text, r.Left + P(12), r.Top + r.Height / 2);
                     Spark(g, cpuH, new RectangleF(r.Right - P(104), r.Top + P(8), P(92), r.Height - P(16)));
                 }
-                Add(r, () => { Close2(); Bridge.Send("menuHealth", null); }).Tip = "Здоров'я ПК";
+                Add(r, () => { Close2(); ValoSettings.Show("health"); }).Tip = "Здоров'я ПК";
                 y += P(52);
             }
             return y + P(4);

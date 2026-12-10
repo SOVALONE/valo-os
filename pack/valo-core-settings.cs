@@ -1,4 +1,4 @@
-// valo.exe — valo.os settings in C# (1.28.0), laid out like GNOME Settings: a sidebar of pages, rounded groups of rows
+﻿// valo.exe — valo.os settings in C# (1.28.0), laid out like GNOME Settings: a sidebar of pages, rounded groups of rows
 // with switches, segmented buttons and drop-downs. Values live where they always did (hub.html localStorage:
 // valo.theme / valo.prefs / valo.features / ...): reads come from bar-state.json, writes go to hub as barcmd "set".
 // Rare things (custom theme editor, backups, GitHub sync, kiosk, Files) open the old settings page ("Розширені").
@@ -25,6 +25,7 @@ namespace Valo {
         public string[][] Opts; public Func<string> Cur; public Action<string> Pick;   // seg / choice: {value, label}
         public Action Do; public string Btn;                                    // btn / link
         public RectangleF R; public List<RectangleF> Parts = new List<RectangleF>(); public TextBox Box;
+        public float Val = -1;   // meter: 0..1
         public bool Wide;   // seg under the title (too many / long options)
     }
 
@@ -38,7 +39,7 @@ namespace Valo {
         static readonly string[][] PAGES = {
             new[] { "look", "Вигляд", "\U000F03D8" }, new[] { "dock", "Панель і док", "\U000F10A9" }, new[] { "multi", "Багатозадачність", "\U000F056E" },
             new[] { "tools", "Інструменти", "\U000F05B7" }, new[] { "screen", "Екран", "\U000F0379" }, new[] { "sound", "Звук", "\U000F057E" },
-            new[] { "wx", "Погода й календар", "\U000F0595" }, new[] { "apps", "Програми", "\U000F003B" }, new[] { "system", "Система", "\U000F0493" },
+            new[] { "wx", "Погода й календар", "\U000F0595" }, new[] { "apps", "Програми", "\U000F003B" }, new[] { "system", "Система", "\U000F0493" }, new[] { "health", "Здоров'я ПК", "\U000F02D1" },
             new[] { "about", "Про valo.os", "\U000F02FC" } };
         string page = "look"; List<SRow> rows = new List<SRow>();
         Theme th; float s = 1f; FontFamily ff; int seen = -1;
@@ -46,6 +47,7 @@ namespace Valo {
         readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
         readonly System.Windows.Forms.Timer poll = new System.Windows.Forms.Timer { Interval = 700 };
         string updMsg; bool updBusy, updAvail; string updLatest; bool appsBusy;
+        object health; bool healthBusy; DateTime tempArm; string tempMsg, updWinMsg; List<string> updWin;
 
         public SettingsForm() {
             Text = "Налаштування valo.os"; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; ShowInTaskbar = true;
@@ -78,6 +80,7 @@ namespace Valo {
 
         public void Open(string pg) {
             if (!string.IsNullOrEmpty(pg) && PAGES.Any(x => x[0] == pg)) { page = pg; scroll = 0; }
+            if (page == "health" && !healthBusy) health = null;   // fresh numbers every time the page is opened
             BarState.Load(); th = Theme.FromState(); BackColor = th.Solid; seen = BarState.Version;
             if (!Visible) {
                 using (Graphics g = CreateGraphics()) s = g.DpiX / 96f;
@@ -96,6 +99,10 @@ namespace Valo {
         // dev: render a page to a PNG without showing the window (works while the PC is locked)
         public void Snap(string pg, string file) {
             page = pg; scroll = 0; BarState.Load(); th = Theme.FromState(); BackColor = th.Solid; s = 1f;
+            if (pg == "health") {
+                var si = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(Paths.Pack, "valo-health.ps1") + "\" -Summary") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = new UTF8Encoding(false) };
+                using (var pr = Process.Start(si)) { string o = pr.StandardOutput.ReadToEnd(); pr.WaitForExit(); try { health = new JavaScriptSerializer().DeserializeObject(o.Trim()); } catch { } }
+            }
             Size = new Size(1000, 700); CreateControl(); var h = Handle; Build();
             using (var bmp = new Bitmap(Width, Height)) { DrawToBitmap(bmp, new Rectangle(0, 0, Width, Height)); bmp.Save(file, System.Drawing.Imaging.ImageFormat.Png); }
         }
@@ -289,11 +296,12 @@ namespace Valo {
                     L.Add(Note("Win+Пробіл — наступна мова вводу, Win+Shift+Пробіл — попередня."));
                     L.Add(Link("Мови й розкладки клавіатури", null, () => Bridge.Open("ms-settings:regionlanguage")));
                     L.Add(Head("Стан"));
-                    L.Add(Link("Здоров'я ПК", "диски, пам'ять, температура, автозапуск", () => { Bridge.Send("menuHealth", null); }));
+                    L.Add(Link("Здоров'я ПК", "диски, що займає місце, батарея, автозапуск", () => { page = "health"; scroll = 0; Build(); }));
                     L.Add(Link("Розширені налаштування", "своя тема, режими, резервні копії, синхронізація GitHub, кіоск", () => Advanced()));
                     L.Add(Link("Усі параметри Windows", null, () => Bridge.Open("ms-settings:")));
                     break;
                 }
+                case "health": HealthRows(L); break;
                 case "about": {
                     L.Add(new SRow { Kind = "hero" });
                     L.Add(Head("Оновлення"));
@@ -322,6 +330,78 @@ namespace Valo {
                 }
             } catch { return "Windows"; }
         }
+        static string Gb(double b) { return b >= 1073741824 ? (b / 1073741824).ToString("0.0") + " ГБ" : b >= 1048576 ? (b / 1048576).ToString("0") + " МБ" : (b / 1024).ToString("0") + " КБ"; }
+        static double Num(object d, string k) { var m = d as Dictionary<string, object>; object o; try { return m != null && m.TryGetValue(k, out o) && o != null ? Convert.ToDouble(o, CultureInfo.InvariantCulture) : 0; } catch { return 0; } }
+        static IEnumerable<Dictionary<string, object>> Arr(object d, string k) {
+            var m = d as Dictionary<string, object>; object o; if (m == null || !m.TryGetValue(k, out o)) yield break;
+            var l = o as System.Collections.IList; if (l != null) { foreach (var x in l) { var dd = x as Dictionary<string, object>; if (dd != null) yield return dd; } }
+            else { var dd = o as Dictionary<string, object>; if (dd != null) yield return dd; }   // PowerShell turns one-item arrays into objects
+        }
+        static SRow Info(string t, string sub, string val) { return new SRow { Kind = "info", Title = t, Sub = sub, Btn = val }; }
+        static SRow Meter(string t, string sub, float v) { return new SRow { Kind = "meter", Title = t, Sub = sub, Val = v }; }
+        void LoadHealth() {
+            if (healthBusy) return; healthBusy = true;
+            PackPs.Run(this, "valo-health.ps1", "-Summary", j => { health = j; healthBusy = false; if (page == "health") Build(); });
+        }
+        void HealthRows(List<SRow> L) {
+            if (health == null) { L.Add(Note(healthBusy ? "Збираю дані про диски, папки й батарею… (кілька секунд)" : "Не вдалося отримати дані.")); if (!healthBusy) LoadHealth(); return; }
+            var h = health;
+            L.Add(Head("Диски"));
+            foreach (var d in Arr(h, "disks")) {
+                double size = Num(d, "size"), free = Num(d, "free"); if (size <= 0) continue;
+                bool low = free < 10.0 * 1073741824;
+                L.Add(Meter(PackPs.S(d, "name") + " " + (PackPs.S(d, "label") ?? ""), "вільно " + Gb(free) + " з " + Gb(size) + (low ? " — мало місця, Windows може гальмувати" : ""), (float)(1 - free / size)));
+            }
+            L.Add(Head("Що займає місце"));
+            foreach (var f in Arr(h, "folders").OrderByDescending(x => Num(x, "size"))) {
+                string path = PackPs.S(f, "path");
+                L.Add(new SRow { Kind = "link", Title = PackPs.S(f, "name"), Sub = Gb(Num(f, "size")) + " · " + path, Do = () => { try { Process.Start("explorer.exe", "\"" + path + "\""); } catch { } } });
+            }
+            L.Add(Button("Тимчасові файли", tempMsg ?? "файли, старші за добу; програми, що працюють, не постраждають", (DateTime.Now - tempArm).TotalSeconds < 4 ? "Точно очистити " + Gb(Num(h, "temp")) + "?" : "Очистити", () => {
+                if ((DateTime.Now - tempArm).TotalSeconds > 4) { tempArm = DateTime.Now; Build(); return; }
+                tempArm = DateTime.MinValue; tempMsg = "Чищу…"; Build();
+                PackPs.Run(this, "valo-health.ps1", "-CleanTemp", j => { tempMsg = PackPs.B(j, "ok") ? "Звільнено " + Gb(Num(j, "bytes")) + " (" + PackPs.S(j, "files") + " файлів)" : "Не вдалося"; health = null; LoadHealth(); Build(); });
+            }));
+            L.Add(Link("Контроль пам'яті Windows", "автоматичне очищення", () => Bridge.Open("ms-settings:storagesense")));
+            var bat = (h as Dictionary<string, object>).ContainsKey("battery") ? (h as Dictionary<string, object>)["battery"] : null;
+            if (bat is Dictionary<string, object>) {
+                L.Add(Head("Батарея"));
+                double hp = Num(bat, "health");
+                L.Add(Meter("Стан батареї", hp + "% від нової" + (hp < 70 ? " — варто подумати про заміну" : ""), (float)Math.Min(1, hp / 100)));
+                L.Add(Info("Ємність зараз / нова", null, Math.Round(Num(bat, "full") / 1000) + " / " + Math.Round(Num(bat, "design") / 1000) + " Вт·год"));
+                if (Num(bat, "cycles") > 0) L.Add(Info("Цикли заряду", null, Num(bat, "cycles").ToString()));
+            }
+            L.Add(Head("Автозавантаження"));
+            foreach (var x in Arr(h, "startup")) {
+                var it = x; string name = PackPs.S(it, "name"); bool machine = PackPs.S(it, "scope") == "machine";
+                L.Add(Sw(name + (PackPs.B(it, "valo") ? " (valo.os)" : ""), machine ? "для всіх користувачів — змінюється з правами адміністратора" : Fit2(PackPs.S(it, "cmd")),
+                    () => PackPs.B(it, "enabled"), v => {
+                        if (machine) { Bridge.Open("ms-settings:startupapps"); return; }
+                        it["enabled"] = v; Build();
+                        PackPs.Run(this, "valo-health.ps1", "-Startup " + PackPs.Arg(name) + " -On " + (v ? "1" : "0"), j => { if (!PackPs.B(j, "ok")) { it["enabled"] = !v; Build(); } });
+                    }));
+            }
+            L.Add(Head("Оновлення Windows"));
+            L.Add(Button("Доступні оновлення", updWinMsg ?? "пошук займає до хвилини", updWinMsg == "Перевіряю…" ? "Зачекайте…" : "Перевірити", () => {
+                if (updWinMsg == "Перевіряю…") return; updWinMsg = "Перевіряю…"; updWin = null; Build();
+                PackPs.Run(this, "valo-health.ps1", "-Updates", j => {
+                    if (!PackPs.B(j, "ok")) { updWinMsg = "Не вдалося перевірити: " + (PackPs.S(j, "error") ?? "?"); Build(); return; }
+                    var l = (j as Dictionary<string, object>)["list"]; updWin = new List<string>();
+                    if (l is System.Collections.IList) foreach (var t in (System.Collections.IList)l) updWin.Add(Convert.ToString(t)); else if (l != null) updWin.Add(Convert.ToString(l));
+                    updWinMsg = updWin.Count == 0 ? "Усі оновлення встановлено ✓" : "Знайдено: " + updWin.Count; Build();
+                });
+            }));
+            if (updWin != null) foreach (var t in updWin) L.Add(Info(t, null, null));
+            L.Add(Link("Windows Update", null, () => Bridge.Open("ms-settings:windowsupdate")));
+            string boot = PackPs.S(h, "bootAt"); DateTime bt;
+            if (boot != null && DateTime.TryParse(boot, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out bt)) {
+                L.Add(Head("Система"));
+                double hrs = (DateTime.Now - bt).TotalHours;
+                L.Add(Info("Працює без перезавантаження", hrs > 24 * 7 ? "перезавантаження раз на тиждень допомагає Windows працювати швидше" : null, hrs >= 48 ? Math.Round(hrs / 24) + " дн." : Math.Round(hrs) + " год"));
+            }
+            L.Add(Button("Дані", null, "Оновити", () => { health = null; LoadHealth(); Build(); }));
+        }
+        static string Fit2(string t) { t = t ?? ""; return t.Length > 90 ? t.Substring(0, 87) + "…" : t; }
         void Advanced() { Bridge.Send("menuSettings", null); }
         string Version() {
             try { var j = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(Paths.Pack, "version.json"), Encoding.UTF8)); return Convert.ToString(j["version"]); } catch { return "?"; }
@@ -379,6 +459,7 @@ namespace Valo {
                             int n = Themes().Count, cols = Math.Max(2, (int)((w + P(12)) / P(172))); h = (float)Math.Ceiling(n / (double)cols) * P(112) + P(4); break;
                         }
                         case "hero": h = P(190); break;
+                        case "meter": h = P(76); break;
                         default: h = P(r.Sub != null ? 62 : 52); if (r.Wide) h += P(46); break;
                     }
                     r.R = new RectangleF(x, y, w, h); y += h;
@@ -463,9 +544,18 @@ namespace Valo {
                 return;
             }
             if (r.Kind == "themes") { DrawThemes(g, r); return; }
+            if (r.Kind == "meter") {
+                BarForm.DrawText(g, Fit(g, r.Title, F(14), R.Width - P(32)), F(14), th.Text, R.Left + P(16), R.Top + P(20));
+                if (r.Sub != null) BarForm.DrawText(g, Fit(g, r.Sub, F(12), R.Width - P(32)), F(12), r.Val > 0.9f ? th.Accent2 : th.Muted, R.Left + P(16), R.Top + P(40));
+                var bar = new RectangleF(R.Left + P(16), R.Bottom - P(20), R.Width - P(32), P(8));
+                using (var p = BarForm.Round(bar, P(4))) using (var b = new SolidBrush(Theme.Mix(th.Solid, th.Text, 0.14f))) g.FillPath(b, p);
+                var fr = new RectangleF(bar.Left, bar.Top, Math.Max(P(8), bar.Width * Math.Max(0, Math.Min(1, r.Val))), bar.Height);
+                using (var p = BarForm.Round(fr, P(4))) using (var b = new SolidBrush(r.Val > 0.9f ? th.Accent2 : th.Accent)) g.FillPath(b, p);
+                return;
+            }
             if (hv && (r.Kind == "link" || r.Kind == "choice" || r.Kind == "sw")) using (var b = new SolidBrush(Color.FromArgb(18, th.Text))) g.FillRectangle(b, R.Left + P(1), R.Top + P(1), R.Width - P(2), R.Height - P(2));
             float ty = r.Wide ? R.Top + P(31) : R.Top + R.Height / 2;
-            float textW = R.Width * (r.Kind == "seg" && !r.Wide ? 0.42f : r.Kind == "edit" ? 0.46f : 0.66f);
+            float textW = R.Width * (r.Kind == "seg" && !r.Wide ? 0.42f : r.Kind == "edit" ? 0.46f : r.Kind == "info" && r.Btn == null ? 0.94f : 0.66f);
             if (r.Sub != null) {
                 BarForm.DrawText(g, Fit(g, r.Title, F(14), textW), F(14), th.Text, R.Left + P(16), ty - P(9));
                 BarForm.DrawText(g, Fit(g, r.Sub, F(12), textW), F(12), th.Muted, R.Left + P(16), ty + P(11));
@@ -503,6 +593,7 @@ namespace Valo {
                     BarForm.DrawText(g, "\U000F0140", F(16, FontStyle.Regular, true), th.Muted, R.Right - P(36), R.Top + R.Height / 2);
                     r.Parts.Add(R); break;
                 }
+                case "info": if (r.Btn != null) { SizeF vz = BarForm.Measure(g, r.Btn, F(13, FontStyle.Bold)); BarForm.DrawText(g, r.Btn, F(13, FontStyle.Bold), th.Accent, R.Right - P(16) - vz.Width, R.Top + R.Height / 2); } break;
                 case "link": BarForm.DrawText(g, "\U000F0142", F(16, FontStyle.Regular, true), th.Muted, R.Right - P(34), R.Top + R.Height / 2); r.Parts.Add(R); break;
                 case "btn": {
                     SizeF ls = BarForm.Measure(g, r.Btn, F(13, FontStyle.Bold)); var br = new RectangleF(R.Right - P(16) - ls.Width - P(32), R.Top + R.Height / 2 - P(17), ls.Width + P(32), P(34));
